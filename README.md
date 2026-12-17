@@ -7,7 +7,7 @@ Also includes the original Shopify Online Store 2.0 section in [`sections/vs-sto
 ## Local Development
 
 ```bash
-node server.mjs
+node scripts/dev-server.mjs
 ```
 
 Open `http://127.0.0.1:3000`.

@@ -1,6 +1,8 @@
 {
-  "version": 2,
-  "name": "vitrine-3d-store",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false
 }

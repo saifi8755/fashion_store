@@ -5,7 +5,7 @@
   "description": "VITRINE — Walk-In 3D Flagship Store Demo & Shopify Online Store 2.0 Section",
   "type": "module",
   "scripts": {
-    "start": "node server.mjs",
-    "dev": "node server.mjs"
+    "start": "node scripts/dev-server.mjs",
+    "dev": "node scripts/dev-server.mjs"
   }
 }
