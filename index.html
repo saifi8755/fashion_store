@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VITRINE — Walk-In 3D Flagship Store &amp; Atelier Catalog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:ital,wght@1,800;1,900&display=swap">
+
+  <style>
+    :root {
+      --header-height: 60px;
+      --site-bg: #efe9df;
+      --site-ink: #111111;
+      --site-muted: rgba(17, 17, 17, 0.58);
+      --site-line: rgba(17, 17, 17, 0.09);
+      --site-accent: #26342d;
+      --site-gold: #b8955a;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--site-bg);
+      color: var(--site-ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    [hidden] { display: none !important; }
+
+    /* ── Header ── */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-height);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 clamp(16px, 4vw, 48px);
+      background: rgba(239, 233, 223, 0.9);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--site-line);
+    }
+    .site-logo {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .site-logo b {
+      font: italic 900 18px/1 'Archivo', sans-serif;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+    .site-logo span {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--site-muted);
+    }
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: clamp(14px, 2.2vw, 28px);
+    }
+    .site-nav a, .site-nav-btn {
+      border: 0;
+      background: none;
+      padding: 0;
+      font: 500 13px 'Inter', sans-serif;
+      color: var(--site-muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .site-nav a:hover, .site-nav-btn:hover { color: var(--site-ink); }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .site-icon-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--site-ink);
+      font: 500 13px 'Inter', sans-serif;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .site-icon-btn:hover { background: #fff; border-color: rgba(17, 17, 17, 0.35); }
+    .cart-count-bubble, .wish-bubble {
+      display: inline-grid;
+      place-items: center;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #111;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .wish-bubble { background: var(--site-accent); }
+    @media (max-width: 780px) {
+      .site-nav { display: none; }
+      .site-logo span { display: none; }
+      .site-icon-btn .btn-txt { display: none; }
+      .site-icon-btn { padding: 0 11px; }
+    }
+
+    /* ── Vitrine 3D Store Variables & Styles ── */
+    #vs-demo {
+      --vs-ink: #111111;
+      --vs-wall: #e8e1d6;
+      --vs-floor: #a89e91;
+      --vs-wood: #bc9f7c;
+      --vs-feature: #26342d;
+      --vs-metal: #b8955a;
+      --vs-glow: #ffd49a;
+      --vs-logo-ink: #efe5cf;
+      --vs-ok: #2f9e4f;
+      --vs-sans: 'Inter';
+      --vs-logo: 'Archivo';
+    }
+    virtual-store.vs { position: relative; display: block; height: calc(100svh - var(--header-group-height, var(--header-height, 0px))); min-height: 540px; overflow: hidden;
+      background: var(--vs-wall); color: var(--vs-ink); font-family: var(--vs-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; isolation: isolate; }
+    virtual-store [hidden] { display: none !important; }
+    virtual-store button { font: inherit; color: inherit; }
+    virtual-store p, virtual-store h2 { margin: 0; }
+    .vs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s; touch-action: pan-y; cursor: grab; }
+    .vs.is-ready .vs-canvas { opacity: 1; }
+    .vs-vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(20,14,8,0.32) 100%); }
+    .vs-vignette::after { content: ''; position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    .vs.is-drag .vs-canvas { cursor: grabbing; }
+    .vs.is-point .vs-canvas { cursor: pointer; }
+    .vs-loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.5; transition: opacity 0.6s; pointer-events: none; }
+    .vs.is-ready .vs-loading { opacity: 0; }
+    .vs-flat { display: none; }
+    virtual-store.vs.is-flat { height: auto; min-height: 0; overflow: visible; padding: clamp(56px, 8vw, 96px) clamp(16px, 4vw, 48px) clamp(32px, 5vw, 64px); background: var(--vs-wall, #efe9df); }
+    .vs.is-flat > :not(.vs-flat):not(.vs-mast):not(.vs-toast):not(script) { display: none !important; }
+    .vs.is-flat .vs-flat { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr)); gap: clamp(12px, 2vw, 24px); }
+    .vs.is-flat .vs-mast { top: 22px; color: #111; text-shadow: none; }
+    .vs-card { display: grid; gap: 4px; color: inherit; text-decoration: none; min-width: 0; }
+    .vs-card-pic { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; background: rgba(255, 255, 255, 0.55); }
+    .vs-card-pic img { position: absolute; inset: 10%; width: 80%; height: 80%; object-fit: contain; }
+    .vs-card-name { margin-top: 6px; font-size: 14px; font-weight: 600; }
+    .vs-card-price { font-size: 13px; opacity: 0.7; }
+
+    .vs-mast { position: absolute; left: 50%; top: clamp(14px, 2.6svh, 26px); transform: translateX(-50%); z-index: 3; text-align: center; pointer-events: none; color: #fff; text-shadow: 0 1px 12px rgba(0,0,0,0.35); }
+    .vs-mast b { display: block; font: italic 900 clamp(15px, 1.4vw, 19px)/1 var(--vs-logo), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; }
+    .vs-mast span { display: block; margin-top: 4px; font-size: 8.5px; letter-spacing: 0.32em; text-transform: uppercase; opacity: 0.55; }
+
+    .vs-menu { position: absolute; left: 50%; bottom: clamp(16px, 3.2svh, 30px); transform: translateX(-50%); z-index: 6; display: flex; gap: 2px; padding: 4px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none;
+      background: rgba(255, 255, 255, 0.82); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border-radius: 999px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 10px 30px rgba(20, 20, 20, 0.12); }
+    .vs-menu::-webkit-scrollbar { display: none; }
+    .vs-menu button { flex: none; padding: 9px 16px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: rgba(17, 17, 17, 0.62); transition: background 0.25s, color 0.25s; }
+    .vs-menu button:hover { color: #111; }
+    .vs-menu button[aria-current=true] { background: #111; color: #fff; }
+    .vs-menu button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+    .vs-caption { width: auto !important; margin-left: 0 !important; translate: -50% 0; white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+      position: absolute; left: 0; top: 0; z-index: 3; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.35s; font-size: 12px; line-height: 1.4; color: rgba(17, 17, 17, 0.7); will-change: transform; }
+    .vs-caption b { font-weight: 600; color: #111; }
+    .vs-caption.is-on { opacity: 1; }
+    .vs-hint { color: rgba(255,255,255,0.8) !important; text-shadow: 0 1px 8px rgba(0,0,0,0.4); position: absolute; left: 0; right: 0; bottom: calc(clamp(16px, 3.2svh, 30px) + 54px); z-index: 3; text-align: center; font-size: 11px; letter-spacing: 0.08em; pointer-events: none; transition: opacity 0.5s; }
+    .vs:not(.is-store) .vs-hint { opacity: 0; }
+
+    .vs-panel { position: absolute; right: clamp(16px, 4vw, 64px); top: 50%; z-index: 7; width: min(360px, calc(100% - 32px)); transform: translate(24px, -50%); opacity: 0; pointer-events: none;
+      transition: opacity 0.45s, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+      padding: 22px 22px 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.76); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 0 0 1px rgba(0, 0, 0, 0.05), 0 24px 60px rgba(20, 20, 20, 0.14); }
+    .vs.is-product .vs-panel { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+    .vs-pi { display: grid; gap: 4px; }
+    .vs-cat { font-size: 11px; color: rgba(17, 17, 17, 0.5); }
+    .vs-name { font-size: 19px; line-height: 1.22; font-weight: 600; letter-spacing: -0.01em; }
+    .vs-price { margin-top: 6px !important; font-size: 14px; font-weight: 600; display: flex; gap: 8px; }
+    .vs-price s { font-weight: 400; opacity: 0.45; }
+    .vs-colour { font-size: 11px; color: rgba(17, 17, 17, 0.55); }
+    .vs-opt { margin-top: 16px; }
+    .vs-opt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; margin-bottom: 8px; }
+    .vs-opt-top a { color: rgba(17, 17, 17, 0.5); text-decoration: underline; text-underline-offset: 2px; font-weight: 400; }
+    .vs-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .vs-vals button { height: 38px; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 9px; background: rgba(255, 255, 255, 0.7); cursor: pointer; font-size: 12.5px; transition: border-color 0.2s, background 0.2s, color 0.2s; }
+    .vs-vals button:hover { border-color: rgba(17, 17, 17, 0.45); }
+    .vs-vals button.is-on { background: #111; color: #fff; border-color: #111; }
+    .vs-vals button.is-out { color: rgba(17, 17, 17, 0.3); text-decoration: line-through; }
+    .vs-vals button.is-on.is-out { color: rgba(255, 255, 255, 0.55); }
+    .vs-plan { display: grid; gap: 6px; margin-top: 14px; font-size: 12px; font-weight: 500; }
+    .vs-plan select { height: 38px; padding: 0 10px; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 9px; background: rgba(255, 255, 255, 0.7); font: 12.5px var(--vs-sans), sans-serif; color: #111; }
+    .vs-qty { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 12px; font-weight: 500; }
+    .vs-step { display: flex; align-items: center; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 999px; background: rgba(255, 255, 255, 0.7); }
+    .vs-step button { width: 34px; height: 34px; border: 0; background: none; cursor: pointer; font-size: 16px; }
+    .vs-step input { width: 36px; border: 0; background: none; text-align: center; font: 600 13px var(--vs-sans), sans-serif; color: #111; -moz-appearance: textfield; }
+    .vs-step input::-webkit-inner-spin-button, .vs-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .vs-add { position: relative; width: 100%; height: 46px; margin-top: 18px; border: 0; border-radius: 999px; background: #111; color: #fff !important; cursor: pointer; font-size: 13.5px; font-weight: 600; overflow: hidden; transition: background 0.35s, transform 0.15s; }
+    .vs-add:active { transform: scale(0.985); }
+    .vs-add:disabled { background: rgba(17, 17, 17, 0.25); cursor: not-allowed; }
+    .vs-add.is-done { background: var(--vs-ok); }
+    .vs-add.is-busy { opacity: 0.75; pointer-events: none; }
+    .vs-view { display: block; margin-top: 10px; text-align: center; font-size: 12px; color: rgba(17, 17, 17, 0.6); text-decoration: none; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+    .vs-view.is-on { opacity: 1; pointer-events: auto; }
+    .vs-grab { display: none; }
+    .vs-more { justify-self: start; margin-top: 4px; font-size: 12px; color: rgba(17, 17, 17, 0.6); text-decoration: underline; text-underline-offset: 3px; }
+    .vs-more:hover { color: #111; }
+    .vs-gal { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+    .vs-gal::-webkit-scrollbar { display: none; }
+    .vs-gal:empty { display: none; }
+    .vs-th { flex: 0 0 auto; width: 48px; height: 56px; padding: 0; border: 1px solid rgba(17, 17, 17, 0.12); border-radius: 8px; background: #f4f1ec; overflow: hidden; cursor: zoom-in; transition: border-color 0.2s; }
+    .vs-th img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .vs-th.is-on { border-color: #111; box-shadow: 0 0 0 1px #111 inset; }
+    .vs-vals.is-sw { display: flex; flex-wrap: wrap; gap: 8px; }
+    .vs-vals.is-sw button { position: relative; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid rgba(17, 17, 17, 0.14); background: var(--sw, #ddd) center / cover; box-shadow: 0 0 0 2px #fff inset; }
+    .vs-vals.is-sw button.is-on { background: var(--sw, #ddd) center / cover; color: inherit; border-color: #111; box-shadow: 0 0 0 2px #fff inset, 0 0 0 1px #111; }
+    .vs-vals.is-sw button.is-out::after { content: ""; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 1.5px; background: rgba(17, 17, 17, 0.55); transform: rotate(45deg); }
+    .vs-vals.is-sw button.is-out { text-decoration: none; opacity: 0.6; }
+    .vs-vals.is-sw button.is-photo { background-size: 170%; background-position: 50% 40%; background-color: #f4f1ec; }
+    .vs-opt-top b { font-weight: 400; color: rgba(17, 17, 17, 0.6); margin-left: 4px; }
+    .vs-zoom { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(18, 18, 16, 0.92); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+    .vs-zoom[hidden] { display: none; }
+    .vs-zoom img { width: auto; height: auto; max-width: min(88%, 900px); max-height: 82%; object-fit: contain; border-radius: 6px; }
+    .vs-zb { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: #111; cursor: pointer; }
+    .vs-zx { top: 16px; right: 16px; }
+    .vs-zp { left: 16px; top: 50%; margin-top: -22px; }
+    .vs-zn { right: 16px; top: 50%; margin-top: -22px; }
+    .vs-zc { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+    .vs-view:hover { color: #111; }
+    .vs-top { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 12px 0; }
+    .vs-pager { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(17, 17, 17, 0.05); }
+    .vs-pager[hidden] { display: none; }
+    .vs-pager button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background 0.2s; }
+    .vs-pager button:hover { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+    .vs-pager span { min-width: 44px; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: rgba(17, 17, 17, 0.6); }
+    .vs-x { display: grid; place-items: center; width: 32px; height: 32px; margin-left: auto; border: 0; border-radius: 50%; background: rgba(17, 17, 17, 0.06); color: inherit; cursor: pointer; transition: background 0.2s; }
+    .vs-x:hover { background: rgba(17, 17, 17, 0.12); }
+    .vs-fly { position: fixed; left: 0; top: 0; z-index: 2147483000; pointer-events: none; will-change: transform, opacity; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.25)); }
+    .vs-landed { animation: vs-landed 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+    @keyframes vs-landed { 40% { transform: scale(1.3); } }
+    .vs-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .vs-list:focus-within { position: absolute; left: 12px; top: 60px; z-index: 9; width: auto; height: auto; clip-path: none; padding: 10px 14px; background: #fff; border-radius: 10px; }
+    .vs-toast { position: absolute; left: 50%; top: 64px; z-index: 8; transform: translateX(-50%); font-size: 13px; }
+    .vs-toast p { padding: 9px 14px; border-radius: 999px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+
+    @media (max-width: 760px) {
+      .vs-panel { left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; transform: translateY(30px); padding: 8px 14px 14px; border-radius: 20px; background: rgba(252, 251, 249, 0.96); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); touch-action: pan-x; max-height: 72%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+      .vs.is-product .vs-panel { transform: none; }
+      .vs.is-product .vs-menu { opacity: 0; pointer-events: none; }
+      .vs-name { font-size: 17px; flex-basis: 100%; }
+      .vs-grab { display: block; width: 36px; height: 4px; margin: 0 auto 6px; border-radius: 4px; background: rgba(17, 17, 17, 0.18); }
+      .vs-top { margin: 0 -4px 6px 0; }
+      .vs-pi { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+      .vs-cat { display: none; }
+      .vs-price { margin-top: 2px !important; }
+      .vs-more { margin: 0 0 0 auto; }
+      .vs-gal { margin-top: 10px; gap: 5px; }
+      .vs-th { width: 40px; height: 46px; }
+      .vs-zp, .vs-zn { top: auto; bottom: 14px; margin: 0; }
+      .vs-opt { margin-top: 12px; }
+      .vs-opt-top { margin-bottom: 6px; }
+      .vs-vals { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); }
+      .vs-vals button { height: 34px; }
+      .vs-buy { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+      .vs-buy .vs-qty { margin: 0; }
+      .vs-buy .vs-qty > span { display: none; }
+      .vs-buy .vs-add { flex: 1; margin: 0; height: 44px; }
+      .vs-view { display: none; margin-top: 10px; }
+      .vs-view.is-on { display: block; }
+      .vs-vals:not(.is-sw) { grid-template-columns: repeat(auto-fit, minmax(42px, 1fr)); }
+    }
+    @media (max-width: 760px) and (max-height: 760px) {
+      .vs-panel { padding-bottom: 10px; }
+      .vs-top { margin-bottom: 2px; }
+      .vs-name { font-size: 16px; }
+      .vs-th { width: 34px; height: 40px; border-radius: 6px; }
+      .vs-gal { margin-top: 8px; }
+      .vs-opt { margin-top: 8px; }
+      .vs-vals.is-sw button { width: 30px; height: 30px; }
+      .vs-vals button { height: 32px; }
+      .vs-buy { margin-top: 10px; }
+      .vs-buy .vs-add { height: 40px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .vs-panel, .vs-caption { transition: none; } }
+
+    /* ── Highlights Strip ── */
+    .trust-strip {
+      border-bottom: 1px solid var(--site-line);
+      background: rgba(255, 255, 255, 0.35);
+      padding: 14px clamp(16px, 4vw, 48px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px 36px;
+      font-size: 12px;
+      color: var(--site-muted);
+      letter-spacing: 0.02em;
+    }
+    .trust-strip span strong { color: var(--site-ink); font-weight: 600; }
+
+    /* ── Detailed Catalog & Multi-Filter Toolbar ── */
+    .section-wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: clamp(44px, 6vw, 80px) clamp(16px, 4vw, 48px);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .section-kicker {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--site-muted);
+      margin: 0 0 6px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .cat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cat-tabs button {
+      padding: 9px 16px;
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.45);
+      font: 500 13px 'Inter', sans-serif;
+      color: var(--site-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .cat-tabs button:hover { color: var(--site-ink); border-color: rgba(17, 17, 17, 0.4); }
+    .cat-tabs button.is-active { background: #111; color: #fff; border-color: #111; }
+
+    .filter-workbench {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid var(--site-line);
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      display: grid;
+      gap: 14px;
+    }
+    .fw-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .fw-search {
+      flex: 1 1 240px;
+      position: relative;
+    }
+    .fw-search input {
+      width: 100%;
+      height: 40px;
+      padding: 0 14px 0 38px;
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      border-radius: 999px;
+      background: #fff;
+      font: 400 13px 'Inter', sans-serif;
+      color: var(--site-ink);
+    }
+    .fw-search svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--site-muted);
+      pointer-events: none;
+    }
+    .fw-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+    }
+    .fw-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .fw-check input { accent-color: #111; width: 15px; height: 15px; cursor: pointer; }
+    .fw-sort {
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      border-radius: 999px;
+      background: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 38px;
+      color: var(--site-ink);
+      cursor: pointer;
+    }
+
+    .fw-rows {
+      display: grid;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--site-line);
+    }
+    .fw-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .fw-label {
+      min-width: 92px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--site-muted);
+    }
+    .fw-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-btn {
+      padding: 6px 13px;
+      border: 1px solid rgba(17, 17, 17, 0.13);
+      border-radius: 999px;
+      background: #fff;
+      font: 500 12px 'Inter', sans-serif;
+      color: var(--site-muted);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .pill-btn:hover { border-color: rgba(17, 17, 17, 0.45); color: var(--site-ink); }
+    .pill-btn.is-active { background: var(--site-accent); color: #fff; border-color: var(--site-accent); }
+
+    .color-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px 5px 7px;
+      border: 1px solid rgba(17, 17, 17, 0.13);
+      border-radius: 999px;
+      background: #fff;
+      font: 500 12px 'Inter', sans-serif;
+      color: var(--site-muted);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .color-pill:hover { border-color: rgba(17, 17, 17, 0.45); color: var(--site-ink); }
+    .color-pill.is-active { background: #111; color: #fff; border-color: #111; }
+    .cp-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      flex: none;
+    }
+
+    .results-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--site-muted);
+    }
+    .active-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .active-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border: 1px solid rgba(17, 17, 17, 0.16);
+      border-radius: 999px;
+      background: #fff;
+      font: 500 12px 'Inter', sans-serif;
+      color: var(--site-ink);
+      cursor: pointer;
+    }
+    .clear-all-btn {
+      border: 0;
+      background: none;
+      font: 500 12px 'Inter', sans-serif;
+      color: var(--site-ink);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* ── Product Cards ── */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+      gap: 24px 18px;
+    }
+    .catalog-empty {
+      grid-column: 1 / -1;
+      padding: 64px 20px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      gap: 14px;
+    }
+    .p-card {
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.64);
+      border: 1px solid rgba(17, 17, 17, 0.07);
+      border-radius: 16px;
+      padding: 14px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .p-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(25, 20, 14, 0.08); }
+    .p-card-img {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      border-radius: 12px;
+      background: #e5ded2;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      cursor: pointer;
+    }
+    .p-card-img img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 18px rgba(25, 20, 14, 0.14));
+      transition: transform 0.35s ease;
+    }
+    .p-card:hover .p-card-img img { transform: scale(1.04); }
+    .p-card-cat {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .p-card-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--site-accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .p-card-wish {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.88);
+      color: #111;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.15s;
+    }
+    .p-card-wish:hover { transform: scale(1.1); }
+    .p-card-wish.is-saved { color: #b93829; }
+    .p-card-topmeta {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--site-muted);
+    }
+    .p-card-col { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+    .p-card-rating em { font-style: normal; opacity: 0.75; }
+    .p-card-meta {
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .p-card-meta h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+    .p-card-prices { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; font-size: 14px; }
+    .p-card-prices s { opacity: 0.45; font-size: 12.5px; }
+    .p-card-sub {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--site-muted);
+      line-height: 1.4;
+    }
+    .p-card-swatches {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .p-card-swatches-spacer { height: 28px; }
+    .pc-sw {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 0 0 2px #fff inset;
+    }
+    .pc-sw.is-on { border-color: #111; box-shadow: 0 0 0 2px #fff inset, 0 0 0 1px #111; }
+    .p-card-actions {
+      margin-top: auto;
+      padding-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+    }
+    .btn-3d, .btn-detail, .btn-quick {
+      height: 35px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font: 500 12px 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-3d { border: 1px solid rgba(17, 17, 17, 0.18); background: #fff; color: #111; }
+    .btn-3d:hover { background: #111; color: #fff; border-color: #111; }
+    .btn-detail { border: 1px solid rgba(17, 17, 17, 0.14); background: transparent; color: var(--site-ink); }
+    .btn-detail:hover { background: rgba(17, 17, 17, 0.06); }
+    .btn-quick { border: 0; background: var(--site-accent); color: #fff; }
+    .btn-quick:hover { opacity: 0.88; }
+
+    /* ── Lookbook ── */
+    .lookbook-bg { background: #26342d; color: #efe5cf; }
+    .lookbook-bg .section-kicker { color: rgba(239, 229, 207, 0.6); }
+    .lookbook-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+    .look-card {
+      margin: 0;
+      display: grid;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.25s;
+    }
+    .look-card:hover { transform: translateY(-4px); }
+    .look-card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; display: block; }
+    .look-card figcaption { font-size: 13px; color: rgba(239, 229, 207, 0.86); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .look-card figcaption span { font-size: 11px; text-decoration: underline; opacity: 0.8; white-space: nowrap; }
+
+    .site-footer {
+      border-top: 1px solid var(--site-line);
+      padding: 36px clamp(16px, 4vw, 48px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--site-muted);
+    }
+
+    /* ── Drawers (Cart + Wishlist) ── */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 14, 12, 0.45);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s;
+    }
+    .drawer-backdrop.is-open { opacity: 1; pointer-events: auto; }
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 100;
+      width: min(440px, 100%);
+      background: #f8f5ef;
+      box-shadow: -18px 0 50px rgba(0, 0, 0, 0.16);
+      transform: translateX(100%);
+      transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    .side-drawer.is-open { transform: translateX(0); }
+    .cd-head {
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--site-line);
+    }
+    .cd-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+    .cd-close { width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(17, 17, 17, 0.06); cursor: pointer; font-size: 18px; line-height: 1; }
+    .cd-ship {
+      padding: 12px 24px;
+      background: #f1ebe0;
+      border-bottom: 1px solid var(--site-line);
+      font-size: 12px;
+    }
+    .cd-ship-track { height: 4px; border-radius: 99px; background: rgba(17, 17, 17, 0.12); margin-top: 8px; overflow: hidden; }
+    .cd-ship-bar { height: 100%; width: 0%; background: var(--site-accent); transition: width 0.35s ease; }
+    .cd-items { flex: 1; overflow-y: auto; padding: 18px 24px; display: flex; flex-direction: column; gap: 16px; }
+    .cd-empty { margin: auto 0; text-align: center; color: var(--site-muted); font-size: 14px; line-height: 1.5; }
+    .cd-item { display: grid; grid-template-columns: 72px 1fr; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--site-line); }
+    .cd-thumb { width: 72px; height: 86px; border-radius: 10px; background: #eae3d7; padding: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .cd-thumb img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+    .cd-info { display: flex; flex-direction: column; gap: 4px; }
+    .cd-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .cd-title { font-size: 14px; font-weight: 600; }
+    .cd-rm { border: 0; background: none; font: 400 11.5px 'Inter', sans-serif; color: var(--site-muted); text-decoration: underline; cursor: pointer; }
+    .cd-var { font-size: 12px; color: var(--site-muted); }
+    .cd-row { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+    .cd-qty { display: inline-flex; align-items: center; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 999px; background: #fff; }
+    .cd-qty button { width: 28px; height: 28px; border: 0; background: none; cursor: pointer; font-size: 14px; }
+    .cd-qty span { min-width: 22px; text-align: center; font-size: 12px; font-weight: 600; }
+    .cd-foot { padding: 16px 24px 20px; border-top: 1px solid var(--site-line); background: #f3eee5; display: grid; gap: 10px; }
+    .promo-row { display: flex; gap: 6px; }
+    .promo-row input, .cd-note {
+      flex: 1;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      border-radius: 9px;
+      background: #fff;
+      font: 400 12.5px 'Inter', sans-serif;
+    }
+    .promo-row button {
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(17, 17, 17, 0.2);
+      border-radius: 9px;
+      background: #fff;
+      font: 600 12px 'Inter', sans-serif;
+      cursor: pointer;
+    }
+    .promo-msg { font-size: 11.5px; margin: 0; min-height: 14px; }
+    .promo-msg.is-ok { color: #2f9e4f; }
+    .promo-msg.is-err { color: #b93829; }
+    .cd-sub { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--site-muted); }
+    .cd-total { font-size: 16px; font-weight: 600; color: var(--site-ink); }
+    .cd-checkout { height: 46px; border: 0; border-radius: 999px; background: #111; color: #fff; font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+    .cd-checkout:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── Modals (Product Detail, Checkout, Room Guide) ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(14, 13, 11, 0.58);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s;
+    }
+    .modal-overlay.is-open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      position: relative;
+      width: min(940px, 100%);
+      max-height: 92svh;
+      overflow-y: auto;
+      background: #f8f5ef;
+      border-radius: 22px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28);
+      padding: clamp(20px, 3vw, 34px);
+    }
+    .modal-card.is-narrow { width: min(560px, 100%); }
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(17, 17, 17, 0.08);
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .pm-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 28px; align-items: start; }
+    @media (max-width: 780px) { .pm-grid { grid-template-columns: 1fr; } }
+    .pm-stage {
+      aspect-ratio: 4 / 5;
+      border-radius: 16px;
+      background: #e6dfd3;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pm-stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 16px 24px rgba(20, 16, 12, 0.14)); }
+    .pm-thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+    .pm-thumb { width: 58px; height: 68px; padding: 6px; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 10px; background: #eee7db; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .pm-thumb.is-on { border-color: #111; box-shadow: 0 0 0 1px #111 inset; }
+    .pm-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .pm-top-tags { display: flex; align-items: center; justify-content: space-between; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--site-muted); margin-bottom: 8px; padding-right: 36px; }
+    .pm-badge { padding: 3px 9px; border-radius: 999px; background: var(--site-accent); color: #fff; font-weight: 600; }
+    .pm-title { margin: 0; font-size: clamp(22px, 2.5vw, 28px); font-weight: 600; letter-spacing: -0.02em; }
+    .pm-rating { font-size: 12.5px; color: var(--site-muted); margin-top: 4px; }
+    .pm-price-row { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; font-size: 20px; font-weight: 600; }
+    .pm-price-row s { opacity: 0.45; font-size: 15px; font-weight: 400; }
+    .pm-desc { margin: 12px 0; font-size: 14px; line-height: 1.55; color: rgba(17, 17, 17, 0.78); }
+    .pm-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .pm-tag { padding: 4px 10px; border-radius: 999px; background: rgba(17, 17, 17, 0.06); font-size: 11.5px; font-weight: 500; }
+    .pm-opt { margin-top: 14px; }
+    .pm-opt-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .pm-sw-row { display: flex; gap: 8px; }
+    .pm-sw-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.2); box-shadow: 0 0 0 2px #fff inset; cursor: pointer; }
+    .pm-sw-btn.is-on { border-color: #111; box-shadow: 0 0 0 2px #fff inset, 0 0 0 1px #111; }
+    .pm-sz-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pm-sz-btn { min-width: 48px; height: 36px; padding: 0 12px; border: 1px solid rgba(17, 17, 17, 0.16); border-radius: 8px; background: #fff; font: 500 12.5px 'Inter', sans-serif; cursor: pointer; }
+    .pm-sz-btn.is-on { background: #111; color: #fff; border-color: #111; }
+    .pm-sz-btn.is-out { opacity: 0.35; text-decoration: line-through; }
+    .pm-buy-row { display: flex; gap: 10px; margin-top: 18px; }
+    .pm-add { flex: 1; height: 46px; border: 0; border-radius: 999px; background: #111; color: #fff; font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+    .pm-add:disabled { opacity: 0.35; cursor: not-allowed; }
+    .pm-sub-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .pm-sub-actions button { flex: 1; height: 38px; border: 1px solid rgba(17, 17, 17, 0.16); border-radius: 999px; background: #fff; font: 500 12.5px 'Inter', sans-serif; cursor: pointer; }
+    .pm-sub-actions button.is-saved { color: #b93829; border-color: rgba(185, 56, 41, 0.35); }
+    .pm-specs { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--site-line); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; font-size: 12px; }
+    .pm-specs div span { display: block; color: var(--site-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .pm-specs div strong { font-weight: 500; }
+
+    /* Checkout & Guide */
+    .co-form { display: grid; gap: 12px; margin-top: 14px; }
+    .co-form label { display: grid; gap: 5px; font-size: 12px; font-weight: 500; }
+    .co-form input { height: 40px; padding: 0 12px; border: 1px solid rgba(17, 17, 17, 0.16); border-radius: 9px; background: #fff; font: 400 13.5px 'Inter', sans-serif; }
+    .co-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .co-summary { background: #efe9df; border-radius: 12px; padding: 14px; display: grid; gap: 8px; font-size: 13px; }
+    .co-line { display: flex; justify-content: space-between; gap: 8px; }
+    .co-success { text-align: center; padding: 24px 10px; display: grid; gap: 12px; }
+    .co-check { width: 52px; height: 52px; margin: 0 auto; border-radius: 50%; background: #2f9e4f; color: #fff; display: grid; place-items: center; font-size: 24px; }
+    .guide-list { display: grid; gap: 12px; margin-top: 14px; font-size: 13.5px; line-height: 1.5; }
+    .guide-item { background: #fff; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--site-line); }
+    .guide-item strong { display: block; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <a class="site-logo" href="#room">
+      <b>VITRINE</b>
+      <span>Virtual Atelier</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="#room">3D Flagship</a>
+      <a href="#catalog">Collection (35)</a>
+      <a href="#lookbook">Lookbook</a>
+      <button type="button" class="site-nav-btn" id="open-guide-btn">Room Guide</button>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="site-icon-btn" id="wish-header-btn" aria-label="Saved pieces">
+        <span>♡</span>
+        <span class="btn-txt">Saved</span>
+        <span class="wish-bubble" id="wish-count" hidden>0</span>
+      </button>
+      <button type="button" class="site-icon-btn" id="cart-icon-bubble" data-cart-drawer-toggle aria-label="Open bag">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M6 7h12l-1 13H7L6 7z"></path>
+          <path d="M9 7V5a3 3 0 0 1 6 0v2"></path>
+        </svg>
+        <span class="btn-txt">Bag</span>
+        <span class="cart-count-bubble" hidden><span aria-hidden="true" data-cart-count>0</span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 1. Walk-In 3D Vitrine Store (Hero) -->
+  <section id="room">
+    <virtual-store
+      id="vs-demo"
+      class="vs is-store"
+      data-brand="Vitrine"
+      data-slogan="Made to be worn · since 2026"
+      data-mannequin="./assets/products/mannequin.png"
+      data-posters="./assets/posters/poster-1.jpg|./assets/posters/poster-2.jpg|./assets/posters/poster-3.jpg|./assets/posters/poster-4.jpg"
+      data-cart-url="#cart"
+      data-after-add="notice"
+      data-fly="1"
+      data-add="Add to Cart"
+      data-added="Added to cart"
+      data-sold-out="Sold out"
+      data-unavailable="Unavailable"
+      data-one-time="One-time purchase"
+      data-cart-icon="#cart-icon-bubble"
+      data-count-at="[data-cart-count]"
+    >
+      <canvas class="vs-canvas" role="img" aria-label="A virtual store you can look around" data-canvas></canvas>
+      <div class="vs-vignette" aria-hidden="true"></div>
+      <p class="vs-loading" aria-hidden="true">Opening the store</p>
+      <div class="vs-mast"><b>Vitrine</b><span>Virtual store</span></div>
+      <p class="vs-caption" aria-hidden="true" data-caption></p>
+      <p class="vs-hint" aria-hidden="true">Drag to look around · pick a section below</p>
+
+      <nav class="vs-menu" aria-label="Store sections">
+        <button type="button" data-go="store" aria-current="true">Store</button>
+        <button type="button" data-go="clothing" aria-current="false">Clothing</button>
+        <button type="button" data-go="caps" aria-current="false">Caps</button>
+        <button type="button" data-go="bags" aria-current="false">Bags</button>
+        <button type="button" data-go="shoes" aria-current="false">Shoes</button>
+      </nav>
+
+      <div class="vs-flat" data-flat></div>
+      <ul class="vs-list" aria-label="All products" data-list></ul>
+
+      <aside class="vs-panel" aria-live="polite" data-panel inert>
+        <span class="vs-grab" aria-hidden="true"></span>
+        <div class="vs-top">
+          <div class="vs-pager" data-pager>
+            <button type="button" aria-label="Previous" data-step="-1"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+            <span data-p-count></span>
+            <button type="button" aria-label="Next" data-step="1"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          </div>
+          <button type="button" class="vs-x" aria-label="Close" data-x><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+        </div>
+        <div class="vs-pi">
+          <p class="vs-cat" data-p-cat></p>
+          <h2 class="vs-name" data-p-name></h2>
+          <p class="vs-price"><span data-p-price></span><s data-p-was hidden></s></p>
+          <p class="vs-colour" data-p-colour></p>
+          <a class="vs-more" href="#catalog" data-p-link>Full details <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="vs-gal" role="list" aria-label="Photos" data-p-gal></div>
+        <div data-p-opts></div>
+        <label class="vs-plan" data-p-plan-row hidden><span>Purchase options</span><select data-p-plan></select></label>
+        <div class="vs-buy">
+          <div class="vs-qty"><span>Quantity</span><div class="vs-step"><button type="button" data-q="-1" aria-label="One less">−</button><input type="number" inputmode="numeric" value="1" min="1" data-p-qty aria-label="Quantity"><button type="button" data-q="1" aria-label="One more">+</button></div></div>
+          <button type="button" class="vs-add" data-p-add>Add to Cart</button>
+        </div>
+        <a class="vs-view" href="#cart" data-p-view>View cart →</a>
+      </aside>
+      <div class="vs-toast" role="status" data-toast></div>
+      <div class="vs-zoom" data-zoom hidden>
+        <img alt="" width="900" height="1200" data-zi>
+        <button type="button" class="vs-zb vs-zx" aria-label="Close" data-zx><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+        <button type="button" class="vs-zb vs-zp" aria-label="Previous" data-zs="-1"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button type="button" class="vs-zb vs-zn" aria-label="Next" data-zs="1"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <p class="vs-zc" data-zc></p>
+      </div>
+
+      <script type="application/json" data-items>[]</script>
+      <script src="./demo-data.js"></script>
+      <script>
+        (function (el) {
+          var items = []; try { items = JSON.parse(el.querySelector('[data-items]').textContent); } catch (e) {}
+          var list = el.querySelector('[data-list]'), grid = el.querySelector('[data-flat]');
+          items.forEach(function (it, k) {
+            var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.dataset.pick = k; b.textContent = it.title; li.appendChild(b); list.appendChild(li);
+            var a = document.createElement('a'); a.className = 'vs-card'; a.href = it.product ? it.product.url : '#';
+            var pic = document.createElement('span'); pic.className = 'vs-card-pic'; var im = document.createElement('img'); im.src = it.thumb || it.image; im.alt = it.title; im.loading = 'lazy'; im.width = 480; im.height = 600; pic.appendChild(im);
+            var n = document.createElement('span'); n.className = 'vs-card-name'; n.textContent = it.title; a.append(pic, n);
+            if (it.product) { var pr = document.createElement('span'); pr.className = 'vs-card-price'; pr.textContent = it.product.price; a.appendChild(pr); }
+            grid.appendChild(a);
+          });
+          var flat = function () { el.classList.add('is-flat'); };
+          var c = document.createElement('canvas'), gl = null;
+          try { gl = window.WebGL2RenderingContext && c.getContext('webgl2'); } catch (e) {}
+          if (!gl) return flat();
+          setTimeout(function () { if (!el.built) flat(); }, 25000);
+        })(document.currentScript.closest('virtual-store'));
+      </script>
+      <script type="application/json" data-words>"Clothing|Caps|Bags|Shoes"</script>
+    </virtual-store>
+  </section>
+
+  <!-- Feature Strip -->
+  <div class="trust-strip">
+    <span><strong>35 Curated Pieces</strong> across 4 3D displays</span>
+    <span><strong>Live Swatch Preview</strong> in the walk-in room</span>
+    <span><strong>Free Express Shipping</strong> over $250 · Try code <strong>VITRINE10</strong></span>
+  </div>
+
+  <!-- 2. Multi-Filter Collection Catalog -->
+  <section id="catalog" class="section-wrap">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Autumn / Winter 2026</p>
+        <h2 class="section-title">The Atelier Collection</h2>
+      </div>
+      <div class="cat-tabs" role="tablist" aria-label="Category filter">
+        <button type="button" class="is-active" data-filter="all">All (35)</button>
+        <button type="button" data-filter="clothing">Clothing (10)</button>
+        <button type="button" data-filter="caps">Caps (9)</button>
+        <button type="button" data-filter="bags">Bags (8)</button>
+        <button type="button" data-filter="shoes">Shoes (8)</button>
+      </div>
+    </div>
+
+    <!-- Multi-Style, Multi-Collection & Color Filter Workbench -->
+    <div class="filter-workbench" aria-label="Filter and sort products">
+      <div class="fw-top">
+        <div class="fw-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input type="search" id="catalog-search" placeholder="Search by garment, fabric, style, or SKU..." aria-label="Search collection">
+        </div>
+        <div class="fw-toggles">
+          <label class="fw-check"><input type="checkbox" id="filter-instock"> In Stock Only</label>
+          <label class="fw-check"><input type="checkbox" id="filter-sale"> Special Offer</label>
+          <select id="catalog-sort" class="fw-sort" aria-label="Sort products">
+            <option value="featured">Sort: Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="rating">Highest Rated</option>
+          </select>
+        </div>
+      </div>
+      <div class="fw-rows">
+        <div class="fw-group">
+          <span class="fw-label">Collection</span>
+          <div class="fw-pills" id="filter-collections"></div>
+        </div>
+        <div class="fw-group">
+          <span class="fw-label">Style</span>
+          <div class="fw-pills" id="filter-styles"></div>
+        </div>
+        <div class="fw-group">
+          <span class="fw-label">Palette</span>
+          <div class="fw-pills" id="filter-colors"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-meta">
+      <span id="results-count">Showing 35 of 35 pieces</span>
+      <div class="active-chips" id="active-filters-bar" hidden></div>
+    </div>
+
+    <div class="catalog-grid" id="catalog-grid"></div>
+  </section>
+
+  <!-- 3. Shoppable Editorial Lookbook -->
+  <section id="lookbook" class="lookbook-bg">
+    <div class="section-wrap">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Gallery Posters — Click any look to inspect in 3D</p>
+          <h2 class="section-title">Seasonal Lookbook</h2>
+        </div>
+      </div>
+      <div class="lookbook-grid">
+        <figure class="look-card" data-look-idx="0" data-look-color="Olive">
+          <img src="./assets/posters/poster-1.jpg" alt="Tailored Olive Overcoat over Cream Knit" loading="lazy">
+          <figcaption>Look 01 — Olive Wool Overcoat <span>View in 3D →</span></figcaption>
+        </figure>
+        <figure class="look-card" data-look-idx="3" data-look-color="Terracotta">
+          <img src="./assets/posters/poster-2.jpg" alt="Terracotta Twill Overshirt" loading="lazy">
+          <figcaption>Look 02 — Terracotta Overshirt <span>View in 3D →</span></figcaption>
+        </figure>
+        <figure class="look-card" data-look-idx="27" data-look-color="Cream">
+          <img src="./assets/posters/poster-3.jpg" alt="Minimalist Workwear &amp; Suede Court Low" loading="lazy">
+          <figcaption>Look 03 — Cream Suede Court Low <span>View in 3D →</span></figcaption>
+        </figure>
+        <figure class="look-card" data-look-idx="19" data-look-color="Cognac">
+          <img src="./assets/posters/poster-4.jpg" alt="Structured Cognac Leather Tote" loading="lazy">
+          <figcaption>Look 04 — Structured Cognac Tote <span>View in 3D →</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <span><strong>VITRINE</strong> · Walk-In 3D Flagship Store Demo · Use promo code <code>VITRINE10</code></span>
+    <span>Shopify Online Store 2.0 section preserved in <code>sections/vs-store.liquid</code></span>
+  </footer>
+
+  <!-- Backdrop + Drawers -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <!-- Shopping Bag Drawer -->
+  <aside class="side-drawer" id="cart-drawer" aria-label="Shopping Bag">
+    <div class="cd-head">
+      <h2>Your Bag</h2>
+      <button type="button" class="cd-close" id="cd-close" aria-label="Close bag">×</button>
+    </div>
+    <div class="cd-ship">
+      <div id="cd-ship-text">Complimentary Express Shipping on orders over $250</div>
+      <div class="cd-ship-track"><div class="cd-ship-bar" id="cd-ship-bar"></div></div>
+    </div>
+    <div class="cd-items" id="cd-items"></div>
+    <div class="cd-foot">
+      <div class="promo-row">
+        <input type="text" id="promo-input" placeholder="Promo code (e.g. VITRINE10)" aria-label="Promo code">
+        <button type="button" id="promo-apply">Apply</button>
+      </div>
+      <p class="promo-msg" id="promo-msg"></p>
+      <input type="text" class="cd-note" id="order-note" placeholder="Atelier gift note or delivery instructions..." aria-label="Order note">
+      <div class="cd-sub"><span>Subtotal</span><span id="cd-subtotal">$0</span></div>
+      <div class="cd-sub" id="cd-discount-row" hidden><span>Promo Discount</span><span id="cd-discount-val">-$0</span></div>
+      <div class="cd-sub cd-total"><span>Total</span><span id="cd-total">$0</span></div>
+      <button type="button" class="cd-checkout" id="cd-checkout" disabled>Proceed to Checkout</button>
+    </div>
+  </aside>
+
+  <!-- Wishlist Drawer -->
+  <aside class="side-drawer" id="wish-drawer" aria-label="Saved Pieces">
+    <div class="cd-head">
+      <h2>Saved Pieces</h2>
+      <button type="button" class="cd-close" id="wd-close" aria-label="Close saved pieces">×</button>
+    </div>
+    <div class="cd-items" id="wd-items"></div>
+  </aside>
+
+  <!-- Full Product Detail Modal -->
+  <div class="modal-overlay" id="product-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="pm-close" aria-label="Close product details">×</button>
+      <div class="pm-grid">
+        <div>
+          <div class="pm-stage"><img id="pm-main-img" src="" alt=""></div>
+          <div class="pm-thumbs" id="pm-thumbs"></div>
+        </div>
+        <div>
+          <div class="pm-top-tags">
+            <span id="pm-sku"></span>
+            <span class="pm-badge" id="pm-badge"></span>
+          </div>
+          <h2 class="pm-title" id="pm-title"></h2>
+          <div class="pm-rating" id="pm-rating"></div>
+          <div class="pm-price-row">
+            <span id="pm-price"></span>
+            <s id="pm-was" hidden></s>
+          </div>
+          <p class="pm-desc" id="pm-desc"></p>
+          <div class="pm-tags" id="pm-styles"></div>
+          <div id="pm-opts"></div>
+          <div class="pm-buy-row">
+            <div class="cd-qty" style="height:46px;padding:0 6px;">
+              <button type="button" id="pm-qty-minus" aria-label="Decrease quantity">−</button>
+              <span id="pm-qty-val">1</span>
+              <button type="button" id="pm-qty-plus" aria-label="Increase quantity">+</button>
+            </div>
+            <button type="button" class="pm-add" id="pm-add">Add to Bag</button>
+          </div>
+          <div class="pm-sub-actions">
+            <button type="button" id="pm-3d">View in 3D Room</button>
+            <button type="button" id="pm-wish">♡ Save to Wishlist</button>
+          </div>
+          <div class="pm-specs">
+            <div><span>Material</span><strong id="pm-material"></strong></div>
+            <div><span>Fit &amp; Dimensions</span><strong id="pm-fit"></strong></div>
+            <div><span>Origin</span><strong id="pm-origin"></strong></div>
+            <div><span>Care</span><strong id="pm-care"></strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2-Step Demo Checkout Modal -->
+  <div class="modal-overlay" id="checkout-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="co-heading">
+    <div class="modal-card is-narrow">
+      <button type="button" class="modal-close" id="co-close" aria-label="Close checkout">×</button>
+      <div id="co-form-view">
+        <p class="section-kicker">Vitrine Demo Checkout</p>
+        <h2 id="co-heading" style="margin:0 0 12px;">Complete Your Order</h2>
+        <div class="co-summary">
+          <div id="co-summary-items"></div>
+          <div class="co-line" style="border-top:1px solid rgba(17,17,17,0.1);padding-top:8px;font-weight:600;">
+            <span>Total</span><span id="co-total">$0</span>
+          </div>
+        </div>
+        <form class="co-form" id="co-form">
+          <div class="co-2col">
+            <label>Full Name<input type="text" id="co-name" required value="Aarav Mehta"></label>
+            <label>Email<input type="email" id="co-email" required value="aarav@vitrine-atelier.demo"></label>
+          </div>
+          <label>Shipping Address<input type="text" id="co-addr" required value="42 Gallery Row, Design District"></label>
+          <div class="co-2col">
+            <label>City<input type="text" id="co-city" required value="New York"></label>
+            <label>Postal Code<input type="text" id="co-zip" required value="10013"></label>
+          </div>
+          <button type="submit" class="cd-checkout">Place Demo Order</button>
+        </form>
+      </div>
+      <div id="co-success-view" class="co-success" hidden>
+        <div class="co-check">✓</div>
+        <h2 style="margin:0;">Order Confirmed</h2>
+        <p style="margin:0;color:var(--site-muted);font-size:14px;">Order <strong id="co-order-id"></strong></p>
+        <p id="co-order-meta" style="margin:0;font-size:13.5px;"></p>
+        <button type="button" class="cd-checkout" id="co-done-btn" style="margin-top:8px;">Return to Store</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Guide Modal -->
+  <div class="modal-overlay" id="guide-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-card is-narrow">
+      <button type="button" class="modal-close" id="guide-close" aria-label="Close guide">×</button>
+      <p class="section-kicker">Interactive Controls</p>
+      <h2 style="margin:0;">Navigating the 3D Store</h2>
+      <div class="guide-list">
+        <div class="guide-item"><strong>1. Look Around &amp; Glide</strong>Drag anywhere in the room to look around, or tap <em>Clothing, Caps, Bags,</em> or <em>Shoes</em> along the bottom bar to glide the camera directly to that wall.</div>
+        <div class="guide-item"><strong>2. Live Color Swatches</strong>Click any garment, cap, bag, or shoe to open its glass panel. Picking a color swatch swaps the actual 3D piece inside the room in real time.</div>
+        <div class="guide-item"><strong>3. Multi-Style &amp; Collection Filters</strong>Scroll below the 3D room to filter all 35 pieces by multiple styles, collections, color palettes, stock status, or search — and click <em>Inspect in 3D</em> to jump straight back to that piece on the rack.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exact Vitrine 3D Engine -->
+  <script type="module">
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js';
+
+  if (!customElements.get('virtual-store')) {
+    const CATS = ['clothing', 'caps', 'bags', 'shoes'];
+    const ROOM = { x: 4.6, z0: -4.6, z1: 4.2, h: 3.9 };
+    const RAIL = { y: 1.98, z: -4.3, gap: 0.44, tallest: 1.06 };
+    const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const damp = (k, dt) => 1 - Math.exp(-k * dt);
+
+    class VirtualStore extends HTMLElement {
+      connectedCallback() {
+        if (this.ready) return;
+        this.ready = true;
+        this.items = JSON.parse(this.querySelector('[data-items]').textContent);
+        const w = JSON.parse(this.querySelector('[data-words]').textContent).split('|');
+        this.catWord = { clothing: w[0], caps: w[1], bags: w[2], shoes: w[3] };
+        this.st = { mode: 'store', open: -1, yaw: 0, yawTo: 0, pitch: 0, railX: 0, railTo: 0, focus: -1, drag: null, idle: 0, cam: null };
+        const start = () => {
+          if (this.built || this.classList.contains('is-flat')) return; this.built = true;
+          try { this.build(); this.wire(); } catch (e) { console.warn('virtual-store: showing the simple grid instead of the room', e); this.classList.add('is-flat'); }
+        };
+        if ('IntersectionObserver' in window) { const io = new IntersectionObserver((en) => { if (en[0].isIntersecting) { io.disconnect(); start(); } }, { rootMargin: '100% 0px' }); io.observe(this); } else start();
+        this.onBlock = (e) => {
+          if (!e.detail || !this.contains(e.target) || !this.built) return;
+          const i = this.items.findIndex((x) => x.block === e.detail.blockId);
+          if (i >= 0) this.open(i);
+        };
+        document.addEventListener('shopify:block:select', this.onBlock);
+      }
+      disconnectedCallback() { this.cleanup && this.cleanup(); document.removeEventListener('shopify:block:select', this.onBlock); }
+
+      build() {
+        const st = this.st, cv = this.querySelector('[data-canvas]');
+        const css = getComputedStyle(this);
+        const col = (n, f) => new THREE.Color(css.getPropertyValue(n).trim() || f);
+        const WALL = col('--vs-wall', '#e8e1d6'), FEATURE = col('--vs-feature', '#26342d'), FLOOR = col('--vs-floor', '#c8c0b3'), WOOD = col('--vs-wood', '#c49563'),
+          METAL = col('--vs-metal', '#b8955a'), GLOW = col('--vs-glow', '#ffd49a'), INK = col('--vs-logo-ink', '#efe5cf');
+        const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+        const light = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+        this.q = { level: light ? 1 : 0 };
+        renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1.5 : 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+        const scene = new THREE.Scene();
+        scene.background = WALL.clone().multiplyScalar(0.5);
+        const camera = new THREE.PerspectiveCamera(52, 1, 0.05, 60);
+        this.three = { renderer, scene, camera };
+
+        const paint = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+        const hex = (c) => '#' + c.getHexString();
+        let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        const plaster = (base, wide, strength = 1) => paint(1024, 512, (g, w, h) => {
+          g.fillStyle = hex(base); g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 340; i++) {
+            const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 140, gr = g.createRadialGradient(x, y, 0, x, y, r);
+            gr.addColorStop(0, rnd() > 0.5 ? `rgba(255,255,255,${0.05 * strength})` : `rgba(40,30,20,${0.05 * strength})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+          }
+          const edge = (x0, y0, x1, y1, a) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(30,22,14,${a})`); gr.addColorStop(1, 'rgba(30,22,14,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); };
+          edge(0, h, 0, h * 0.6, 0.22); edge(0, 0, 0, h * 0.2, 0.12);
+          edge(0, 0, w * (wide ? 0.07 : 0.1), 0, 0.2); edge(w, 0, w * (wide ? 0.93 : 0.9), 0, 0.2);
+          for (let i = 0; i < 14000; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.035})`; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
+        });
+        const concrete = paint(1024, 1024, (g, w, h) => {
+          g.fillStyle = hex(FLOOR); g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 420; i++) { const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rnd() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(60,50,40,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+          for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(40,32,24,${rnd() * 0.06})`; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
+          g.strokeStyle = 'rgba(40,30,20,0.12)'; g.lineWidth = 2; for (const p of [w / 3, (2 * w) / 3]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
+        });
+        const grain = paint(512, 1024, (g, w, h) => {
+          g.fillStyle = hex(WOOD); g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 120; i++) { const x = rnd() * w; g.strokeStyle = `rgba(90,55,25,${0.04 + rnd() * 0.1})`; g.lineWidth = 0.6 + rnd() * 2.4; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= h; y += 20) g.lineTo(x + Math.sin(y * 0.01 + i) * (3 + rnd() * 3), y); g.stroke(); }
+          for (let i = 0; i < 6; i++) { const y = rnd() * h, kx = w * rnd(); const gr = g.createRadialGradient(kx, y, 0, kx, y, 40); gr.addColorStop(0, 'rgba(70,40,15,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, y - 40, w, 80); }
+        });
+        const glowTex = paint(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+        const haloTex = paint(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+
+        {
+          const env = new THREE.Scene(), shell = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 12), new THREE.MeshBasicMaterial({ color: WALL.clone().multiplyScalar(0.55), side: THREE.BackSide }));
+          env.add(shell);
+          const panel = (w, h, x, y, z, ry, c) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); p.position.set(x, y, z); p.rotation.set(Math.PI / 2, 0, ry); env.add(p); };
+          for (const x of [-3, 0, 3]) panel(0.5, 9, x, 2.9, 0, 0, GLOW.clone().multiplyScalar(5));
+          const pm = new THREE.PMREMGenerator(renderer);
+          scene.environment = pm.fromScene(env, 0.04).texture;
+          scene.environmentIntensity = 0.55;
+          pm.dispose();
+        }
+
+        const W = ROOM.x * 2, D = ROOM.z1 - ROOM.z0, ZC = (ROOM.z0 + ROOM.z1) / 2;
+        const mats = {
+          wall: (wide) => new THREE.MeshStandardMaterial({ map: plaster(WALL, wide, 0.5), roughness: 0.94 }),
+          feature: new THREE.MeshStandardMaterial({ map: plaster(FEATURE, true, 0.9), roughness: 0.7 }),
+          floor: new THREE.MeshStandardMaterial({ map: concrete, roughness: 0.3, metalness: 0.0, color: new THREE.Color(0.86, 0.85, 0.83) }),
+          ceil: new THREE.MeshStandardMaterial({ map: plaster(WALL.clone().lerp(new THREE.Color('#ffffff'), 0.3), true, 0.5), roughness: 1 }),
+          wood: new THREE.MeshStandardMaterial({ map: grain, roughness: 0.55 }),
+          metal: new THREE.MeshStandardMaterial({ color: METAL, roughness: 0.28, metalness: 1 }),
+          black: new THREE.MeshStandardMaterial({ color: '#1b1a19', roughness: 0.45, metalness: 0.4 }),
+          boucle: new THREE.MeshStandardMaterial({ color: '#efe8dc', roughness: 1 }),
+          rug: new THREE.MeshStandardMaterial({ map: paint(512, 512, (g, w, h) => { g.fillStyle = '#b9ab95'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,250,240' : '80,66,50'},${rnd() * 0.12})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.strokeStyle = 'rgba(80,66,50,0.25)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2, w * 0.44, 0, Math.PI * 2); g.stroke(); }), roughness: 1 }),
+          ceramic: new THREE.MeshStandardMaterial({ color: '#d9d0c3', roughness: 0.6 }),
+          leaf: new THREE.MeshStandardMaterial({ color: '#6d7c52', roughness: 0.8, side: THREE.DoubleSide }),
+          bark: new THREE.MeshStandardMaterial({ color: '#6d5c48', roughness: 1 }),
+          light: new THREE.MeshBasicMaterial({ color: GLOW.clone().lerp(new THREE.Color('#ffffff'), 0.4).multiplyScalar(1.6) })
+        };
+        const wood = mats.wood, steel = mats.metal;
+        const plane = (w, h, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.receiveShadow = true; scene.add(p); return p; };
+        const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; scene.add(b); return b; };
+        const glow = (w, h, x, y, z, ry, o = 0.5, tex = glowTex, rx = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: GLOW, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); p.renderOrder = 2; scene.add(p); return p; };
+        const blob = paint(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(30,24,18,1)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+        const shade = (w, h, o) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: o, depthWrite: false }));
+
+        const floor = plane(W, D, mats.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZC);
+        const ceil = plane(W, D, mats.ceil); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, ROOM.h, ZC);
+        const back = plane(W, ROOM.h, mats.feature); back.position.set(0, ROOM.h / 2, ROOM.z0);
+        const front = plane(W, ROOM.h, mats.wall(true)); front.position.set(0, ROOM.h / 2, ROOM.z1); front.rotation.y = Math.PI;
+        const left = plane(D, ROOM.h, mats.wall(false)); left.position.set(-ROOM.x, ROOM.h / 2, ZC); left.rotation.y = Math.PI / 2;
+        const right = plane(D, ROOM.h, mats.wall(false)); right.position.set(ROOM.x, ROOM.h / 2, ZC); right.rotation.y = -Math.PI / 2;
+        for (const [x, z, ry, len] of [[0, ROOM.z0 + 0.004, 0, W], [0, ROOM.z1 - 0.004, Math.PI, W], [-ROOM.x + 0.004, ZC, Math.PI / 2, D], [ROOM.x - 0.004, ZC, -Math.PI / 2, D]]) {
+          const b = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.07), new THREE.MeshBasicMaterial({ color: '#2a2622' })); b.position.set(x, 0.035, z); b.rotation.y = ry; scene.add(b);
+        }
+        for (const x of [-2.6, 0, 2.6]) { const s = box(0.08, 0.02, D * 0.78, mats.light, x, ROOM.h - 0.005, ZC + 0.2); s.castShadow = false; }
+        box(W, 0.02, 0.06, mats.light, 0, ROOM.h - 0.01, ROOM.z0 + 0.04).castShadow = false;
+        glow(W, 1.7, 0, ROOM.h - 0.85, ROOM.z0 + 0.01, 0, 0.32);
+
+        scene.add(new THREE.HemisphereLight('#fff4e6', '#5c5045', 0.55));
+        const key = new THREE.DirectionalLight('#fff1dd', 0.9);
+        key.position.set(1.5, 7, 2.5); key.target.position.set(0, 0, -1);
+        key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 10; key.shadow.bias = -0.0005;
+        Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 20 });
+        scene.add(key, key.target);
+        const can = (x, z, tx, ty, tz) => {
+          const c = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.16, 18), mats.black); c.position.set(x, ROOM.h - 0.18, z); c.lookAt(tx, ty, tz); c.rotateX(Math.PI / 2); scene.add(c);
+          const lens = new THREE.Mesh(new THREE.CircleGeometry(0.04, 18), mats.light); lens.position.set(0, -0.081, 0); lens.rotation.x = Math.PI / 2; c.add(lens);
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), mats.black); stem.position.set(x, ROOM.h - 0.05, z); scene.add(stem);
+        };
+        const coneTex = paint(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+        const coneMat = new THREE.MeshBasicMaterial({ map: coneTex, color: GLOW, transparent: true, opacity: 0.085, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+        const spot = (x, y, z, tx, ty, tz, power, angle = 0.42, shadow = false, cone = true) => {
+          const s = new THREE.SpotLight(GLOW, power, 9, angle, 0.85, 2);
+          s.position.set(x, y, z); s.target.position.set(tx, ty, tz);
+          if (shadow && !light) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.radius = 6; s.shadow.bias = -0.0008; }
+          scene.add(s, s.target); can(x, z, tx, ty, tz);
+          if (cone) { const from = new THREE.Vector3(x, ROOM.h - 0.26, z), dir = new THREE.Vector3(tx, ty, tz).sub(from), L = dir.length() * 0.92; dir.normalize();
+            const m = new THREE.Mesh(new THREE.ConeGeometry(Math.tan(angle) * L * 0.72, L, 40, 1, true), coneMat);
+            m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); m.position.copy(from).addScaledVector(dir, L / 2); m.renderOrder = 2; scene.add(m); }
+          return s;
+        };
+
+        const clothes = this.items.map((x, i) => i).filter((i) => this.items[i].cat === 'clothing');
+        RAIL.gap = clothes.length > 14 ? Math.max(0.34, 6.6 / (clothes.length - 1)) : 0.44;
+        const half = Math.max(1.2, ((clothes.length - 1) * RAIL.gap) / 2);
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, half * 2 + 0.9, 20), steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, RAIL.y, RAIL.z); bar.castShadow = true; scene.add(bar);
+        for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, RAIL.z - ROOM.z0, 12), steel); arm.rotation.x = Math.PI / 2; arm.position.set(sx * (half + 0.4), RAIL.y, (RAIL.z + ROOM.z0) / 2); scene.add(arm); const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 24), steel); plate.rotation.x = Math.PI / 2; plate.position.set(sx * (half + 0.4), RAIL.y, ROOM.z0 + 0.006); scene.add(plate); }
+        for (const x of [-half * 0.66, 0, half * 0.66]) spot(x, ROOM.h - 0.25, RAIL.z + 1.15, x, 1.35, ROOM.z0, 26, 0.5, x === 0);
+        box(half * 2 + 1.2, 0.1, 0.38, wood, 0, 0.05, ROOM.z0 + 0.19);
+        box(half * 2 + 1.2, 0.008, 0.02, mats.light, 0, 0.004, ROOM.z0 + 0.39).castShadow = false;
+
+        const brand = this.dataset.brand || 'Store';
+        const drawLogo = (g, w, h) => {
+          g.clearRect(0, 0, w, h);
+          const fam = css.getPropertyValue('--vs-logo').trim() || 'Archivo';
+          let size = 300; g.font = `italic 900 ${size}px ${fam}, Arial Black, sans-serif`;
+          while (g.measureText(brand.toUpperCase()).width > w * 0.9 && size > 60) { size -= 10; g.font = `italic 900 ${size}px ${fam}, Arial Black, sans-serif`; }
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.shadowColor = 'rgba(255,214,150,0.55)'; g.shadowBlur = 40; g.fillStyle = hex(INK); g.fillText(brand.toUpperCase(), w / 2, h / 2);
+          g.shadowBlur = 0; g.fillText(brand.toUpperCase(), w / 2, h / 2);
+        };
+        const logo = paint(2048, 512, drawLogo);
+        const logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: logo, transparent: true, depthWrite: false }));
+        logoMesh.position.set(0, 2.78, ROOM.z0 + 0.03); scene.add(logoMesh);
+        glow(3.2, 1.2, 0, 2.78, ROOM.z0 + 0.015, 0, 0.12, haloTex);
+        this.logoTex = logo;
+        document.fonts && document.fonts.ready.then(() => { drawLogo(logo.image.getContext('2d'), 2048, 512); logo.needsUpdate = true; this.kick && this.kick(); });
+
+        const caps = this.items.map((x, i) => i).filter((i) => this.items[i].cat === 'caps');
+        const pegCols = caps.length > 9 ? 4 : 3, pegRows = Math.max(2, Math.min(3, Math.ceil(caps.length / pegCols))), pegW = pegCols * 0.62 + 0.24, pegH = pegRows * 0.4 + 0.3, pegY = 1.62;
+        this.peg = { cols: pegCols, top: pegY + pegH / 2 - 0.2 };
+        const peg = paint(1024, 640, (g, w, h) => {
+          g.fillStyle = hex(WOOD.clone().lerp(new THREE.Color('#f1e4cc'), 0.35)); g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 260; i++) { const y = rnd() * h; g.strokeStyle = `rgba(120,80,40,${0.025 + rnd() * 0.05})`; g.lineWidth = 0.5 + rnd() * 1.2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.006 + i) * 2.5); g.stroke(); }
+          for (let y = 24; y < h; y += 40) for (let x = 24; x < w; x += 40) { g.fillStyle = 'rgba(40,24,10,0.6)'; g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill(); } });
+        peg.colorSpace = THREE.SRGBColorSpace;
+        const pegMat = new THREE.MeshStandardMaterial({ map: peg, roughness: 0.6 });
+        const pegboard = new THREE.Mesh(new THREE.BoxGeometry(0.04, pegH, pegW), [pegMat, wood, wood, wood, wood, wood]);
+        pegboard.position.set(-ROOM.x + 0.07, pegY, -1.2); pegboard.castShadow = true; pegboard.receiveShadow = true; scene.add(pegboard);
+        glow(pegW + 0.7, pegH + 0.7, -ROOM.x + 0.012, pegY, -1.2, Math.PI / 2, 0.38, haloTex);
+        spot(-ROOM.x + 1.5, ROOM.h - 0.25, -1.2, -ROOM.x, 1.6, -1.2, 22, 0.55, true);
+
+        const shoes = this.items.map((x, i) => i).filter((i) => this.items[i].cat === 'shoes');
+        const bags = this.items.map((x, i) => i).filter((i) => this.items[i].cat === 'bags');
+        const slots = {};
+        const ledgeMat = new THREE.MeshStandardMaterial({ color: FEATURE.clone().lerp(new THREE.Color('#ffffff'), 0.28), roughness: 0.35, metalness: 0.6 });
+        const label = (it) => paint(640, 150, (g, w, h) => {
+          const ink = hex(INK);
+          g.clearRect(0, 0, w, h);
+          g.fillStyle = ink; g.font = `600 46px ${css.getPropertyValue('--vs-sans').trim() || 'Inter'}, Arial, sans-serif`; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillText(it.title, 0, 6);
+          g.font = '400 34px "JetBrains Mono", "Courier New", monospace'; g.textAlign = 'right'; g.globalAlpha = 0.8; g.fillText(it.product ? it.product.price.replace(/\.00$/, '') : '', w, 14);
+          g.textAlign = 'left'; g.globalAlpha = 0.55; g.font = '400 28px "JetBrains Mono", "Courier New", monospace'; g.fillText((it.kind || '').toUpperCase().split('').join(' '), 0, 84);
+        });
+        const gridWall = (list, o) => {
+          const n = list.length; if (!n) return;
+          const cols = o.cols || Math.min(5, n), rows = Math.ceil(n / cols), wA = cols * o.gapA, hY = rows * o.gapY;
+          const P = (a, y, d) => (o.along === 'z' ? new THREE.Vector3(o.at + o.normal[0] * d, y, a) : new THREE.Vector3(a, y, o.at + o.normal[1] * d));
+          const panel = new THREE.Mesh(new THREE.PlaneGeometry(wA + 0.5, hY + 0.55), new THREE.MeshStandardMaterial({ map: plaster(FEATURE, true, 0.9), roughness: 0.75 }));
+          panel.position.copy(P(o.centre, o.y0 + hY / 2 - o.gapY / 2 + 0.22, 0.006)); panel.rotation.y = o.face; panel.receiveShadow = true; scene.add(panel);
+          glow(wA + 0.5, 0.9, 0, 0, 0, o.face, 0.25).position.copy(P(o.centre, o.y0 + hY - o.gapY / 2 + 0.05, 0.01));
+          for (const sx of [-1, 1]) { const ap = P(o.centre + sx * wA * 0.25, 0, 0); spot(ap.x + o.normal[0] * 1.6, ROOM.h - 0.25, ap.z + o.normal[1] * 1.6, ap.x, o.y0 + hY / 2, ap.z, 14, 0.62); }
+          list.forEach((i, k) => {
+            const c = k % cols, r = Math.floor(k / cols), rowN = Math.min(cols, n - r * cols);
+            const a = o.centre + (c - (rowN - 1) / 2) * o.gapA * o.dir, y = o.y0 + (rows - 1 - r) * o.gapY;
+            const shelf = new THREE.Mesh(new THREE.BoxGeometry(o.gapA * 0.82, 0.022, 0.16), ledgeMat); shelf.position.copy(P(a, y - 0.011, 0.08)); shelf.rotation.y = o.face; shelf.castShadow = true; shelf.receiveShadow = true; scene.add(shelf);
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(o.gapA * 0.8, 0.004, 0.01), mats.light); strip.position.copy(P(a, y - 0.024, 0.15)); strip.rotation.y = o.face; scene.add(strip);
+            const lt = new THREE.Mesh(new THREE.PlaneGeometry(o.gapA * 0.82, (o.gapA * 0.82 * 150) / 640), new THREE.MeshBasicMaterial({ map: label(this.items[i]), transparent: true, depthWrite: false }));
+            lt.position.copy(P(a, y - 0.17, 0.01)); lt.rotation.y = o.face; scene.add(lt);
+            slots[i] = { pos: P(a, y + 0.004, 0.11), face: o.face, h: o.itemH, label: lt };
+          });
+        };
+        const shoeWall = { along: 'z', at: ROOM.x, normal: [-1, 0], face: -Math.PI / 2, dir: -1, centre: -0.75, gapA: 0.8, gapY: 0.68, y0: 0.66, itemH: 0.27, cols: shoes.length > 12 ? 5 : 4 };
+        if (shoes.length > 15) shoeWall.cols = Math.ceil(shoes.length / 3);
+        gridWall(shoes, shoeWall);
+        const bagWall = { along: 'x', at: ROOM.z1, normal: [0, -1], face: Math.PI, dir: -1, centre: 0, gapA: 0.92, gapY: 0.86, y0: bags.length > 5 ? 0.78 : 1.0, itemH: 0.5, cols: Math.min(5, Math.max(1, Math.ceil(bags.length / (bags.length > 5 ? 2 : 1)))) };
+        gridWall(bags, bagWall);
+        const shelfZ = shoeWall.centre;
+
+        { const rug = new THREE.Mesh(new THREE.CircleGeometry(1.5, 64), mats.rug); rug.rotation.x = -Math.PI / 2; rug.position.set(-0.6, 0.006, 1.4); rug.receiveShadow = true; scene.add(rug);
+          const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.36, 48), mats.boucle); seat.position.set(-0.6, 0.24, 1.4); seat.castShadow = true; seat.receiveShadow = true; scene.add(seat);
+          const top = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.07, 16, 64), mats.boucle); top.rotation.x = Math.PI / 2; top.position.set(-0.6, 0.42, 1.4); top.castShadow = true; scene.add(top);
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 40), mats.black); base.position.set(-0.6, 0.03, 1.4); scene.add(base);
+          spot(-0.6, ROOM.h - 0.25, 1.4, -0.6, 0.3, 1.4, 10, 0.5, false, false); }
+        const tree = (x, z, s) => {
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * s, 0.24 * s, 0.6 * s, 32), mats.ceramic); pot.position.set(x, 0.3 * s, z); pot.castShadow = true; pot.receiveShadow = true; scene.add(pot);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 1.7 * s, 8), mats.bark); trunk.position.set(x, 1.4 * s, z); trunk.rotation.z = 0.06; trunk.castShadow = true; scene.add(trunk);
+          const n = 1400, leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.02), mats.leaf, n), o = new THREE.Object3D();
+          for (let i = 0; i < n; i++) {
+            const c = Math.floor(rnd() * 6), cx = [0, 0.26, -0.22, 0.14, -0.1, 0.05][c], cy = [2.25, 2.0, 1.95, 1.75, 2.45, 1.6][c], cz = [0, -0.12, 0.14, 0.22, -0.06, -0.2][c];
+            const u = rnd() * Math.PI * 2, v = Math.acos(2 * rnd() - 1), r = 0.3 * Math.cbrt(rnd());
+            o.position.set(x + (cx + r * Math.sin(v) * Math.cos(u)) * s, (cy + r * Math.cos(v) * 0.8) * s, z + (cz + r * Math.sin(v) * Math.sin(u)) * s);
+            o.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); o.updateMatrix(); leaves.setMatrixAt(i, o.matrix);
+          }
+          leaves.castShadow = true; scene.add(leaves);
+        };
+        tree(-ROOM.x + 0.42, ROOM.z0 + 0.42, 1.0);
+        tree(-ROOM.x + 0.6, ROOM.z1 - 0.6, 1.0);
+        if (this.dataset.mannequin) {
+          const mx = ROOM.x - 1.5, mz = ROOM.z1 - 0.65, H = 2.0, face = Math.atan2(-mx, -mz + 0.6);
+          const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: 0.4, depthWrite: false }));
+          pool.rotation.x = -Math.PI / 2; pool.position.set(mx, 0.003, mz); scene.add(pool);
+          const mm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.965, 0.92), transparent: true, alphaTest: 0.03, depthWrite: false, opacity: 0 });
+          const fig = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mm), holder = new THREE.Group();
+          holder.position.set(mx, 0, mz); holder.rotation.y = face; holder.add(fig); scene.add(holder);
+          new THREE.TextureLoader().setCrossOrigin('anonymous').load(this.dataset.mannequin, (t) => {
+            t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mm.map = t; mm.opacity = 1; mm.needsUpdate = true;
+            fig.scale.set((t.image.width / t.image.height) * H, H, 1); fig.position.y = H / 2; this.kick && this.kick();
+          });
+          this.manq = { holder, face, turn: -0.32 };
+          spot(mx - 0.9, ROOM.h - 0.25, mz - 0.9, mx, 1.0, mz, 9, 0.36);
+        }
+
+        const ART = [[FEATURE, '#c46a45', '#e9dcc4'], ['#e9dcc4', FEATURE, '#b8955a'], ['#c46a45', '#e9dcc4', FEATURE], [FEATURE, '#e9dcc4', '#b8955a']];
+        const posters = (this.dataset.posters || '').split('|');
+        const art = (x, y, z, ry, w, h, v) => {
+          const [a, b2, c] = ART[v % 4].map((q) => (typeof q === 'string' ? q : hex(q)));
+          const tex = paint(400, Math.round((400 * h) / w), (g, W2, H2) => {
+            g.fillStyle = c; g.fillRect(0, 0, W2, H2);
+            g.fillStyle = a; g.beginPath(); g.moveTo(W2 * 0.18, H2); g.lineTo(W2 * 0.18, H2 * 0.45); g.arc(W2 * 0.5, H2 * 0.45, W2 * 0.32, Math.PI, 0); g.lineTo(W2 * 0.82, H2); g.fill();
+            g.fillStyle = b2; g.beginPath(); g.arc(W2 * (v % 2 ? 0.3 : 0.68), H2 * 0.3, W2 * 0.13, 0, Math.PI * 2); g.fill();
+          });
+          const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+          const fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.035), mats.black); fr.position.z = 0.018; fr.castShadow = true; g.add(fr);
+          const mount = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: '#f3efe7', roughness: 1 })); mount.position.z = 0.036; g.add(mount);
+          const url = posters[v], pw = url ? w * 0.9 : w * 0.78, ph = url ? h * 0.92 : h * 0.82;
+          const pm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+          const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), pm); pic.position.z = 0.037; g.add(pic);
+          if (url) new THREE.TextureLoader().setCrossOrigin('anonymous').load(url, (t) => {
+            t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+            const a = t.image.width / t.image.height, f = pw / ph;
+            if (a > f) { t.repeat.set(f / a, 1); t.offset.set((1 - f / a) / 2, 0); } else { t.repeat.set(1, a / f); t.offset.set(0, (1 - a / f) / 2); }
+            pm.map = t; pm.needsUpdate = true; this.kick && this.kick();
+          });
+        };
+        const ledge = (x, y, z, ry, w) => {
+          const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+          const sh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, 0.24), wood); sh.position.z = 0.12; sh.castShadow = true; sh.receiveShadow = true; g.add(sh);
+          const vase = new THREE.Mesh(new THREE.LatheGeometry([0.001, 0.05, 0.075, 0.07, 0.03, 0.035].map((r, i) => new THREE.Vector2(r, i * 0.06)), 28), mats.ceramic); vase.position.set(-w * 0.3, 0.02, 0.12); vase.castShadow = true; g.add(vase);
+          const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.08, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2b2a27', roughness: 0.5 })); bowl.rotation.x = Math.PI; bowl.position.set(w * 0.05, 0.1, 0.12); bowl.castShadow = true; g.add(bowl);
+          ['#d8cfc0', '#7d4b32', '#2c3a33', '#e6dfd3'].forEach((c, i) => { const bk = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2 - i * 0.015, 0.16), new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })); bk.position.set(w * 0.3 + i * 0.037, 0.12 - i * 0.0075, 0.11); bk.castShadow = true; g.add(bk); });
+        };
+        art(-ROOM.x, 1.75, 1.55, Math.PI / 2, 0.62, 0.84, 0); art(-ROOM.x, 1.75, 2.35, Math.PI / 2, 0.62, 0.84, 1);
+        ledge(-ROOM.x, 1.05, 1.95, Math.PI / 2, 1.3);
+        art(ROOM.x, 1.72, 2.1, -Math.PI / 2, 0.72, 1.0, 2); art(ROOM.x, 1.72, 3.1, -Math.PI / 2, 0.72, 1.0, 3);
+        { const t = paint(1024, 128, (g, w, h) => { g.fillStyle = hex(FEATURE); g.font = '600 46px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((this.dataset.slogan || '').toUpperCase().split('').join(String.fromCharCode(8202)), w / 2, h / 2); });
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.4), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(0, 2.75, ROOM.z1 - 0.01); m.rotation.y = Math.PI; scene.add(m); }
+
+        const reflRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+        const mirror = new THREE.PerspectiveCamera(), texMatrix = new THREE.Matrix4();
+        const reflUniforms = { tRefl: { value: reflRT.texture }, uTex: { value: texMatrix }, uAmt: { value: 0.42 }, uPx: { value: new THREE.Vector2(1, 1) } };
+        mats.floor.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, reflUniforms);
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uTex; varying vec4 vRefl;').replace('#include <project_vertex>', '#include <project_vertex>\nvRefl = uTex * modelMatrix * vec4(transformed, 1.0);');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRefl; uniform float uAmt; uniform vec2 uPx; varying vec4 vRefl;').replace('#include <opaque_fragment>', `#include <opaque_fragment>
+            vec2 ruv = vRefl.xy / vRefl.w; vec3 rc = vec3(0.0);
+            for (int i = 0; i < 9; i++) { float a = float(i) * 2.39996; float rr = sqrt(float(i) / 9.0) * 5.0; rc += texture2D(tRefl, ruv + vec2(cos(a), sin(a)) * rr * uPx).rgb; }
+            gl_FragColor.rgb += rc / 9.0 * uAmt;`);
+        };
+        const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3(), upV = new THREE.Vector3();
+        this.reflect = () => {
+          const pr = renderer.getPixelRatio(), w = Math.round(cv.clientWidth * pr * 0.5), h = Math.round(cv.clientHeight * pr * 0.5);
+          if (reflRT.width !== w || reflRT.height !== h) reflRT.setSize(w, h);
+          reflUniforms.uPx.value.set(1 / w, 1 / h);
+          camera.updateMatrixWorld();
+          mirror.position.copy(camera.position).setY(-camera.position.y);
+          camera.getWorldDirection(tmpV); tmpL.copy(camera.position).add(tmpV); tmpL.y = -tmpL.y;
+          upV.set(0, 1, 0).applyQuaternion(camera.quaternion); upV.y = -upV.y; mirror.up.copy(upV);
+          mirror.lookAt(tmpL); mirror.fov = camera.fov; mirror.aspect = camera.aspect; mirror.near = camera.near; mirror.far = camera.far; mirror.updateProjectionMatrix(); mirror.updateMatrixWorld();
+          texMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse);
+          floor.visible = false;
+          renderer.setRenderTarget(reflRT); renderer.render(scene, mirror); renderer.setRenderTarget(null);
+          floor.visible = true;
+        };
+
+        const loader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+        this.loadPic = (url, done) => loader.load(url, (bmp) => { const t = new THREE.Texture(bmp); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; renderer.initTexture(t); done(t); });
+        let pending = this.items.length;
+        const done = () => { if (--pending <= 0) { this.classList.add('is-ready'); this.kick(); } };
+        const maxH = Math.max(...clothes.map((i) => this.items[i].px[1]), 1);
+        this.pieces = this.items.map((it, i) => {
+          const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 8;
+          loader.load(it.image, (bmp) => { tex.image = bmp; tex.needsUpdate = true; renderer.initTexture(tex); done(); }, undefined, done);
+          const [pw, ph] = it.px;
+          let h, base = new THREE.Vector3(), face = 0, hang = false;
+          if (it.cat === 'clothing') {
+            const k = clothes.indexOf(i); h = (ph / maxH) * RAIL.tallest; hang = true;
+            base.set(k * RAIL.gap - ((clothes.length - 1) * RAIL.gap) / 2, RAIL.y + 0.02, RAIL.z + 0.02);
+          } else if (it.cat === 'caps') {
+            const k = caps.indexOf(i), cols = this.peg.cols; h = 0.22;
+            base.set(-ROOM.x + 0.2, this.peg.top - Math.floor(k / cols) * 0.4 - h / 2 + 0.06, -1.2 + ((k % cols) - (cols - 1) / 2) * 0.62); face = Math.PI / 2;
+          } else {
+            const sl = slots[i]; h = sl.h; base.copy(sl.pos); base.y += h / 2; face = sl.face;
+          }
+          const w = (pw / ph) * h;
+          const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1, 0.965, 0.92), transparent: true, alphaTest: 0.03, depthWrite: false });
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+          const holder = new THREE.Group(); holder.position.copy(base); holder.rotation.y = face; holder.add(mesh); scene.add(holder);
+          mesh.scale.set(w, h, 1); mesh.position.y = hang ? -h / 2 : 0;
+          const sh = shade(w * 1.25, h * 1.05, hang ? 0.16 : 0.12); sh.position.set(0.05, hang ? -h / 2 - 0.03 : -0.02, -0.03); holder.add(sh);
+          return { i, it, holder, mesh, mat, sh, w, h, base: base.clone(), face, hang, label: slots[i] && slots[i].label, sit: !!slots[i], lo: 1, s: 1, z: 0, op: 1, off: 0, sw: 0, swV: 0 };
+        });
+        this.lists = { clothing: clothes, caps, bags, shoes };
+        this.railHalf = ((clothes.length - 1) * RAIL.gap) / 2;
+
+        const V = (x, y, z) => new THREE.Vector3(x, y, z);
+        const centre = V(0, 1.62, 0.6);
+        const stops = {
+          caps: { pos: V(-2.2, 1.62, -1.2), look: V(-ROOM.x, 1.55, -1.2) },
+          shoes: { pos: V(ROOM.x - (shoeWall.cols > 4 ? 3.35 : 2.75), 1.35, shelfZ), look: V(ROOM.x, 1.3, shelfZ), phone: 1.35 },
+          bags: { pos: V(0, 1.4, ROOM.z1 - 2.4), look: V(0, 1.3, ROOM.z1), phone: 1.5 }
+        };
+        const cam = { pos: centre.clone().add(V(0, 0.05, 1.2)), look: V(0, 1.5, -3) }, tp = new THREE.Vector3(), tl = new THREE.Vector3(), v = new THREE.Vector3();
+        let Wd = 1, Hd = 1, narrow = false, railDist = 2;
+        const size = () => {
+          Wd = this.clientWidth; Hd = this.clientHeight; narrow = Wd < 760;
+          renderer.setSize(Wd, Hd, false); camera.aspect = Wd / Hd;
+          camera.fov = narrow ? 62 : 50; camera.updateProjectionMatrix();
+          railDist = (narrow ? 2.0 : 2.95) / (2 * Math.tan((camera.fov / 2) * (Math.PI / 180))) + 0.1;
+        };
+        size();
+        const ro = new ResizeObserver(() => { size(); this.kick(); }); ro.observe(this);
+
+        const caption = this.querySelector('[data-caption]'), sheet = this.querySelector('[data-panel]');
+        let raf = 0, last = 0, seen = false;
+        const DRIFT_END = 25;
+        const frame = (now) => {
+          raf = 0;
+          if (last && now - last < (this.lazy ? 32 : 15)) { raf = requestAnimationFrame(frame); return; }
+          const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016); last = now;
+          let moving = false;
+          const o = st.open, mode = st.mode, calm = still();
+          if (mode === 'store') {
+            if (!st.drag && !calm && st.idle < DRIFT_END && st.hover < 0) { st.idle += dt; if (st.idle > 2.5) st.yawTo += dt * 0.05; }
+            st.yaw += (st.yawTo - st.yaw) * (calm ? 1 : damp(4, dt));
+            tp.copy(centre); tl.set(centre.x + Math.sin(st.yaw) * 4, 1.5 + st.pitch, centre.z - Math.cos(st.yaw) * 4);
+            if (Math.abs(st.yawTo - st.yaw) > 0.0005 || (!calm && !st.drag && st.idle < DRIFT_END)) moving = true;
+          } else if (mode === 'clothing') {
+            st.railX += (st.railTo - st.railX) * (calm ? 1 : damp(st.drag ? 12 : 5, dt));
+            let x = st.railX;
+            if (o >= 0) x = this.pieces[o].base.x + (narrow ? 0 : 0.62);
+            if (narrow && o >= 0) {
+              const pc = this.pieces[o], t = Math.tan((camera.fov * Math.PI) / 360), f = clamp((sheet.offsetTop || Hd * 0.68) / Hd, 0.3, 0.9);
+              const top = RAIL.y + 0.08, bot = RAIL.y - pc.h * 1.28 - 0.02;
+              const d = Math.max((top - bot) / (t * (2 * f - 0.3)), (pc.w * 0.72) / (t * camera.aspect)), cy = top - 0.76 * d * t;
+              tp.set(x, cy, RAIL.z + 0.22 + d); tl.set(x, cy, RAIL.z + 0.22);
+            }
+            else { tp.set(x, narrow ? 1.55 : 1.8, RAIL.z + railDist); tl.set(x, narrow ? 1.45 : 1.66, RAIL.z); }
+            if (Math.abs(st.railTo - st.railX) > 0.0005) moving = true;
+          } else {
+            const sp = stops[mode]; tp.copy(sp.pos); tl.copy(sp.look);
+            if (narrow) tp.sub(tl).multiplyScalar(sp.phone || 1.7).add(tl);
+            st.pan = (st.pan || 0) + ((st.panTo || 0) - (st.pan || 0)) * (calm ? 1 : damp(st.drag ? 12 : 5, dt));
+            if (o < 0 && st.pan) { v.copy(tl).sub(tp); v.y = 0; v.normalize(); const sx = -v.z, sz = v.x; tp.x += sx * st.pan; tp.z += sz * st.pan; tl.x += sx * st.pan; tl.z += sz * st.pan; }
+            if (Math.abs((st.panTo || 0) - (st.pan || 0)) > 0.001) moving = true;
+            if (o >= 0) { const p = this.pieces[o], fwd = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), p.face); tp.copy(p.holder.position).addScaledVector(fwd, p.sit ? (narrow ? 1.35 : 1.3) : (narrow ? 1.0 : 0.9)); tl.copy(p.holder.position); if (!narrow) { const side = V(1, 0, 0).applyAxisAngle(V(0, 1, 0), p.face); tp.addScaledVector(side, p.sit ? 0.36 : 0.28); tl.addScaledVector(side, p.sit ? 0.36 : 0.28); } if (narrow) { tl.y -= p.sit ? 0.22 : 0.18; } }
+          }
+          const k = calm ? 1 : damp(st.drag ? 10 : 3, dt);
+          cam.pos.lerp(tp, k); cam.look.lerp(tl, k);
+          if (cam.pos.distanceTo(tp) + cam.look.distanceTo(tl) > 0.002) moving = true;
+          camera.position.copy(cam.pos); camera.lookAt(cam.look);
+
+          if (st.ptr && !narrow && o < 0 && !st.drag) { const h = pick(st.ptr); const nh = h >= 0 && (mode === 'store' || this.items[h].cat === mode) ? h : -1; if (nh !== st.hover) { st.hover = nh; this.classList.toggle('is-point', nh >= 0); } }
+          let focus = -1;
+          if (mode === 'clothing') {
+            if (o >= 0) focus = o;
+            else if (narrow || st.touch) { let best = 1e9; for (const i of clothes) { const d = Math.abs(this.pieces[i].base.x - st.railX); if (d < best) { best = d; focus = i; } } }
+            else focus = st.hover;
+          } else if (o >= 0) focus = o;
+          else if (st.hover >= 0) focus = st.hover;
+          if (focus !== st.focus) { if (focus >= 0 && this.pieces[focus].hang) this.pieces[focus].swV += 0.9; st.focus = focus; }
+          for (const p of this.pieces) {
+            const isF = p.i === focus, inCat = mode === p.it.cat;
+            const near = inCat || o >= 0 || mode === 'store';
+            const sTo = isF && near ? (p.hang ? 1.28 : p.sit ? 1.12 : 1.3) : 1;
+            const zTo = isF && near ? (p.hang ? 0.22 : p.sit ? 0.03 : 0.12) : 0;
+            let offTo = 0;
+            if (p.hang && (mode === 'clothing' || mode === 'store') && focus >= 0 && this.pieces[focus].hang && !isF) { const d = this.pieces[focus].base.x - p.base.x; offTo = -Math.sign(d) * (o >= 0 ? 0 : 0.17) / Math.max(1, Math.abs(d) / RAIL.gap); }
+            const opTo = o >= 0 && !isF ? 0.12 : 1;
+            const kk = calm ? 1 : damp(7, dt);
+            p.s += (sTo - p.s) * kk; p.z += (zTo - p.z) * kk; p.off += (offTo - p.off) * kk; p.op += (opTo - p.op) * kk;
+            if (p.hang) { p.swV += (-p.sw * 38 - p.swV * 3) * dt; p.sw += p.swV * dt; if (calm) { p.sw = 0; p.swV = 0; } }
+            const fwd = Math.sin(p.face), fz = Math.cos(p.face);
+            p.holder.position.set(p.base.x + p.off * (p.hang ? 1 : 0) + fwd * p.z, p.base.y, p.base.z + fz * p.z);
+            p.holder.rotation.z = p.hang ? p.sw * 0.08 : 0;
+            p.mesh.scale.set(p.w * p.s, p.h * p.s, 1); if (p.hang) p.mesh.position.y = (-p.h * p.s) / 2; else if (p.sit) p.mesh.position.y = (p.h * p.s - p.h) / 2;
+            if (p.label) { const lTo = o >= 0 ? 0.1 : 1; p.lo += (lTo - p.lo) * kk; p.label.material.opacity = p.lo; if (Math.abs(lTo - p.lo) > 0.005) moving = true; }
+            p.sh.scale.set(p.s, p.s, 1); p.sh.position.y = p.hang ? (-p.h * p.s) / 2 - 0.03 : p.sit ? -0.06 : -0.02; if (p.sit || p.it.cat === 'caps') p.sh.visible = false; p.sh.position.z = -0.03 - p.z * 0.9;
+            p.mat.opacity = p.op; p.sh.material.opacity = (p.hang ? 0.16 : 0.12) * p.op * (1 - p.z * 0.6);
+            p.mesh.renderOrder = isF ? 100 : 10 + p.i; p.sh.renderOrder = 1;
+            if (Math.abs(sTo - p.s) + Math.abs(zTo - p.z) + Math.abs(offTo - p.off) + Math.abs(opTo - p.op) > 0.002 || Math.abs(p.sw) > 0.001 || Math.abs(p.swV) > 0.01) moving = true;
+          }
+          const showCap = focus >= 0 && o < 0 && (mode !== 'store' || !narrow);
+          if (showCap) {
+            const p = this.pieces[focus];
+            v.copy(p.holder.position); v.y += p.hang ? -p.h * p.s - 0.06 : -(p.h * p.s) / 2 - 0.05; v.project(camera);
+            caption.style.transform = `translate(${(((v.x + 1) / 2) * Wd).toFixed(1)}px, ${(((1 - v.y) / 2) * Hd).toFixed(1)}px)`;
+            if (caption.dataset.i !== String(focus)) { caption.dataset.i = focus; caption.innerHTML = ''; const b = document.createElement('b'); b.textContent = p.it.title; caption.append(b, document.createTextNode(p.it.product ? '  ·  ' + p.it.product.price : '')); }
+          }
+          caption.classList.toggle('is-on', showCap);
+          if (this.q.level < 1) this.reflect && this.reflect(); else reflUniforms.uAmt.value = 0;
+          if (moving && dt > 0) { const qs = this.q; qs.n = (qs.n || 0) + 1; qs.sum = (qs.sum || 0) + dt;
+            if (qs.n >= 45) { if (qs.sum / qs.n > 0.026 && qs.level < 3) { qs.level++; if (qs.level === 2) { renderer.setPixelRatio(1); size(); } if (qs.level === 3) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } } qs.n = 0; qs.sum = 0; } }
+          if (this.manq) { const m = this.manq, a = Math.atan2(camera.position.x - m.holder.position.x, camera.position.z - m.holder.position.z); let d = a - m.face; d = Math.atan2(Math.sin(d), Math.cos(d)); m.holder.rotation.y = m.face + clamp(d, -0.9, 0.9) + m.turn; }
+          renderer.render(scene, camera);
+          this.lazy = mode === 'store' && st.idle > 2.5 && !st.drag && Math.abs(st.yawTo - st.yaw) < 0.03;
+          if ((moving || this.classList.contains('is-drag')) && seen) raf = requestAnimationFrame(frame); else last = 0;
+        };
+        this.kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+        const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+        const pick = (e) => {
+          const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+          ray.setFromCamera(ndc, camera);
+          const hit = ray.intersectObjects(this.pieces.filter((p) => p.op > 0.5).map((p) => p.mesh))[0];
+          return hit ? this.pieces.find((p) => p.mesh === hit.object).i : -1;
+        };
+        st.hover = -1;
+        const down = (e) => {
+          if (e.target !== cv || (e.pointerType === 'mouse' && e.button !== 0)) return;
+          st.touch = e.pointerType !== 'mouse';
+          st.drag = { x: e.clientX, y: e.clientY, moved: 0, pan0: st.panTo || 0, yaw0: st.yawTo, rail0: st.railTo, vel: 0, lx: e.clientX, t: performance.now() };
+          st.idle = 0; this.classList.add('is-drag'); this.kick();
+        };
+        const move = (e) => {
+          const d = st.drag;
+          if (d) {
+            const dx = e.clientX - d.x, now = performance.now();
+            d.moved = Math.max(d.moved, Math.hypot(dx, e.clientY - d.y));
+            d.vel = (e.clientX - d.lx) / Math.max(8, now - d.t); d.lx = e.clientX; d.t = now;
+            if (st.mode === 'store') st.yawTo = d.yaw0 - (dx / Wd) * 2.6;
+            else if (st.mode !== 'clothing' && st.open < 0 && narrow) st.panTo = clamp(d.pan0 - (dx / Wd) * 2.4, -1.25, 1.25);
+            else if (st.mode === 'clothing' && st.open < 0) st.railTo = clamp(d.rail0 - (dx / Wd) * (narrow ? 2.2 : 4.2), -this.railHalf - 0.1, this.railHalf + 0.1);
+            this.kick(); return;
+          }
+          if (e.pointerType !== 'mouse' || st.open >= 0) return;
+          const r = cv.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (st.ptr) { st.ptr = null; st.hover = -1; this.kick(); } return; }
+          st.ptr = { clientX: e.clientX, clientY: e.clientY };
+          if (st.mode === 'clothing' && !narrow) { const u = clamp((e.clientX - r.left - r.width * 0.1) / (r.width * 0.8), 0, 1); st.railTo = (u * 2 - 1) * this.railHalf; }
+          const h = st.drag ? -1 : pick(e);
+          st.hover = h >= 0 && (st.mode === 'store' || this.items[h].cat === st.mode) ? h : -1;
+          this.classList.toggle('is-point', st.hover >= 0);
+          this.kick();
+        };
+        const up = (e) => {
+          const d = st.drag; st.drag = null; this.classList.remove('is-drag');
+          if (!d) return;
+          if (d.moved < 7) {
+            const i = pick(e);
+            if (i >= 0) { if (st.mode === 'store' || this.items[i].cat === st.mode || st.open >= 0) this.open(i); }
+            else if (st.open >= 0) this.closePanel();
+          } else if (st.open >= 0 && Math.abs(e.clientX - d.x) > 45 && Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y) * 1.3) {
+            this.step(e.clientX < d.x ? 1 : -1);
+          } else if (st.mode === 'clothing' && narrow && st.open < 0) {
+            const to = st.railTo - d.vel * 0.9, n = Math.round((to + this.railHalf) / RAIL.gap);
+            st.railTo = clamp(n * RAIL.gap - this.railHalf, -this.railHalf, this.railHalf);
+          }
+          this.kick();
+        };
+        {
+          const pn = this.querySelector('[data-panel]'); let y0 = null, dy = 0;
+          pn.addEventListener('pointerdown', (e) => { if (!narrow || e.pointerType === 'mouse' || e.target.closest('button, input, select, a, label')) return; y0 = e.clientY; dy = 0; pn.style.transition = 'none'; try { pn.setPointerCapture(e.pointerId); } catch (_) {} });
+          pn.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); pn.style.transform = `translateY(${dy}px)`; });
+          const end = () => { if (y0 === null) return; y0 = null; pn.style.transition = ''; pn.style.transform = ''; if (dy > 70) this.closePanel(); };
+          pn.addEventListener('pointerup', end); pn.addEventListener('pointercancel', end);
+        }
+        cv.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+        const io = new IntersectionObserver((en) => { seen = en[0].isIntersecting; if (seen) this.kick(); }); io.observe(this);
+        this.cleanup = () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); renderer.dispose(); };
+      }
+
+      wire() {
+        this.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.go)));
+        this.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => this.open(Number(b.dataset.pick))));
+        this.querySelector('[data-x]').addEventListener('click', () => this.closePanel());
+        this.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => this.step(Number(b.dataset.step))));
+        this.querySelector('[data-p-add]').addEventListener('click', () => this.buy());
+        const qi = this.querySelector('[data-p-qty]');
+        this.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { const v = this.st.open >= 0 && this.variant(this.st.open); if (!v) return; qi.value = this.qtyFor(v, (Number(qi.value) || v.min) + Number(b.dataset.q) * (v.step || 1)); }));
+        qi.addEventListener('change', () => { const v = this.st.open >= 0 && this.variant(this.st.open); if (v) qi.value = this.qtyFor(v, Number(qi.value) || v.min); });
+        this.onKey = (e) => {
+          if (!this.contains(document.activeElement) && document.activeElement !== document.body) return;
+          const zoomed = this.zk >= 0;
+          if (e.key === 'Escape') { if (zoomed) this.zoom(-1); else if (this.st.open >= 0) this.closePanel(); }
+          if (this.st.open >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const d = e.key === 'ArrowRight' ? 1 : -1; if (zoomed) this.zoom(this.zk + d); else this.step(d); }
+        };
+        addEventListener('keydown', this.onKey);
+        this.zk = -1; this.swapped = -1;
+        const zb = this.querySelector('[data-zoom]');
+        zb.addEventListener('click', (e) => { if (e.target === zb || e.target.closest('[data-zx]')) this.zoom(-1); });
+        zb.querySelectorAll('[data-zs]').forEach((b) => b.addEventListener('click', () => this.zoom(this.zk + Number(b.dataset.zs))));
+      }
+      go(mode) {
+        const st = this.st;
+        if (st.open >= 0) this.closePanel(true);
+        st.mode = mode; st.hover = -1; st.idle = 0; st.panTo = 0;
+        if (mode === 'clothing') { st.railTo = st.railX = 0; }
+        this.classList.toggle('is-store', mode === 'store');
+        this.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === mode));
+        this.kick && this.kick();
+      }
+      open(i) {
+        const st = this.st, it = this.items[i];
+        this.restorePic();
+        if (st.mode !== it.cat) this.go(it.cat);
+        if (it.cat === 'clothing') st.railTo = this.pieces[i].base.x;
+        st.open = i;
+        this.classList.add('is-product');
+        this.paint(i);
+        const panel = this.querySelector('[data-panel]'); panel.removeAttribute('inert');
+        this.kick && this.kick();
+      }
+      closePanel(quiet) {
+        const st = this.st;
+        if (st.open < 0) return;
+        if (this.items[st.open].cat === 'clothing') st.railTo = this.pieces[st.open].base.x;
+        this.restorePic(); this.zoom(-1);
+        st.open = -1;
+        this.classList.remove('is-product');
+        this.querySelector('[data-panel]').setAttribute('inert', '');
+        if (!quiet) this.kick && this.kick();
+      }
+      setPic(i, url, px) {
+        const pc = this.pieces && this.pieces[i]; if (!pc || !this.loadPic) return;
+        if (!pc.orig) pc.orig = { map: pc.mat.map, w: pc.w };
+        pc.want = url; this.swapped = i;
+        this.loadPic(url, (t) => { if (pc.want !== url) return t.dispose(); if (pc.mat.map !== pc.orig.map) pc.mat.map.dispose(); pc.mat.map = t; pc.w = (px[0] / px[1]) * pc.h; pc.mat.needsUpdate = true; this.kick(); });
+      }
+      restorePic() {
+        const pc = this.swapped >= 0 && this.pieces && this.pieces[this.swapped]; this.swapped = -1;
+        if (!pc || !pc.orig) return;
+        pc.want = null; if (pc.mat.map !== pc.orig.map) { pc.mat.map.dispose(); pc.mat.map = pc.orig.map; pc.w = pc.orig.w; pc.mat.needsUpdate = true; this.kick && this.kick(); }
+      }
+      zoom(k) {
+        const z = this.querySelector('[data-zoom]'), p = this.st.open >= 0 && this.items[this.st.open].product, imgs = (p && p.images) || [];
+        if (k < 0 || !imgs.length) { if (!z.hidden) { z.hidden = true; this.zk = -1; } return; }
+        this.zk = (k + imgs.length) % imgs.length; const m = imgs[this.zk];
+        const im = z.querySelector('[data-zi]'); im.src = m.src; im.alt = m.alt || '';
+        z.querySelector('[data-zc]').textContent = `${this.zk + 1} / ${imgs.length}`;
+        z.querySelectorAll('[data-zs]').forEach((b) => { b.hidden = imgs.length < 2; });
+        z.hidden = false; z.querySelector('[data-zx]').focus({ preventScroll: true });
+      }
+      step(d) {
+        const st = this.st;
+        if (st.open < 0) return;
+        const list = this.lists[this.items[st.open].cat], k = list.indexOf(st.open);
+        this.open(list[(k + d + list.length) % list.length]);
+      }
+      paint(i) {
+        const it = this.items[i], p = it.product;
+        const $ = (q) => this.querySelector(q);
+        $('[data-p-cat]').textContent = this.catWord[it.cat] || '';
+        { const list = this.lists[it.cat] || [i]; $('[data-p-count]').textContent = `${list.indexOf(i) + 1} / ${list.length}`; $('[data-pager]').hidden = list.length < 2; }
+        $('[data-p-name]').textContent = it.title;
+        $('[data-p-colour]').textContent = it.kind || '';
+        const more = $('[data-p-link]'); more.hidden = !(p && p.url); if (p && p.url) more.href = p.url;
+        const gal = $('[data-p-gal]'); gal.textContent = '';
+        ((p && p.images) || []).forEach((m, k) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'vs-th'; b.dataset.img = m.id; b.setAttribute('role', 'listitem'); b.setAttribute('aria-label', m.alt || it.title);
+          const im = document.createElement('img'); im.src = m.thumb; im.alt = ''; im.loading = 'lazy'; im.width = 48; im.height = 56; b.appendChild(im);
+          b.addEventListener('click', () => this.zoom(k)); gal.appendChild(b);
+        });
+        const add = $('[data-p-add]'), opts = $('[data-p-opts]'), view = $('[data-p-view]');
+        add.classList.remove('is-done'); add.textContent = this.dataset.add; view.classList.remove('is-on');
+        opts.textContent = '';
+        if (!p) { $('[data-p-price]').textContent = ''; add.disabled = true; return; }
+        this.chosen = (p.variants.find((v) => v.id === p.selected) || p.variants[0]).options.slice();
+        const planRow = $('[data-p-plan-row]'), plan = $('[data-p-plan]');
+        plan.textContent = '';
+        if (p.plans && p.plans.length) {
+          if (!p.needsPlan) plan.appendChild(new Option(this.dataset.oneTime || 'One-time purchase', ''));
+          p.plans.forEach((x) => plan.appendChild(new Option(x.name, x.id)));
+          planRow.hidden = false;
+        } else planRow.hidden = true;
+        $('[data-p-qty]').value = '';
+        if (!p.single) p.options.forEach((name, k) => {
+          const box = document.createElement('div'); box.className = 'vs-opt';
+          const top = document.createElement('p'); top.className = 'vs-opt-top'; top.textContent = (/size/i.test(name) ? 'Select ' + name.toLowerCase() : name);
+          const vals = document.createElement('div'); vals.className = 'vs-vals'; vals.setAttribute('role', 'radiogroup'); vals.setAttribute('aria-label', name);
+          const sw = (p.swatches && p.swatches[k]) || [], named = (v) => { const c = v.toLowerCase().replace(/[^a-z]/g, ''); return window.CSS && CSS.supports('color', c) ? c : null; };
+          const photoOf = (val) => { const v = p.variants.find((x) => x.options[k] === val && x.img != null), m = v && (p.images || []).find((x) => x.id === v.img); return m ? m.thumb : null; };
+          const isColour = sw.some(Boolean) || (/colou?r|shade/i.test(name) && p.values[k].every((v) => named(v) || photoOf(v)));
+          if (isColour) { vals.classList.add('is-sw'); top.dataset.label = top.textContent; top.dataset.k = k; }
+          p.values[k].forEach((val, n) => {
+            const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.dataset.v = val; b.setAttribute('role', 'radio');
+            if (isColour) { const w = sw[n]; const ph = !w && !named(val) && photoOf(val); b.style.setProperty('--sw', w && w.image ? `url("${w.image}")` : (w && w.color) || named(val) || (ph ? `url("${ph}")` : '#ccc')); if (ph) b.classList.add('is-photo'); b.setAttribute('aria-label', val); b.title = val; } else b.textContent = val;
+            b.addEventListener('click', () => { this.chosen[k] = val; this.paintVariant(i); });
+            vals.appendChild(b);
+          });
+          box.append(top, vals); opts.appendChild(box);
+        });
+        this.paintVariant(i);
+      }
+      variant(i) { const p = this.items[i].product; return p && p.variants.find((v) => v.options.every((o, n) => o === this.chosen[n])); }
+      paintVariant(i) {
+        const p = this.items[i].product, v = this.variant(i), $ = (q) => this.querySelector(q);
+        this.querySelectorAll('.vs-vals button').forEach((b) => {
+          const k = Number(b.dataset.k), on = this.chosen[k] === b.dataset.v;
+          b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on);
+          b.classList.toggle('is-out', !p.variants.some((x) => x.available && x.options[k] === b.dataset.v && x.options.every((o, n) => n === k || o === this.chosen[n])));
+        });
+        this.querySelectorAll('.vs-opt-top[data-label]').forEach((t) => { t.textContent = t.dataset.label; const b = document.createElement('b'); b.textContent = this.chosen[Number(t.dataset.k)] || ''; t.appendChild(b); });
+        const img = v ? v.img : null;
+        this.querySelectorAll('.vs-th').forEach((t) => { const on = img != null && Number(t.dataset.img) === img; t.classList.toggle('is-on', on); if (on) t.parentElement.scrollLeft = Math.max(0, t.offsetLeft - t.parentElement.offsetLeft - 8); });
+        if (this.items[i].swap && v && v.cut) this.setPic(i, v.cut, v.cpx); else if (this.items[i].swap && !v) {} else if (this.swapped === i) this.restorePic();
+        $('[data-p-price]').textContent = v ? v.price : p.price;
+        const was = $('[data-p-was]'); was.textContent = v && v.was ? v.was : ''; was.hidden = !(v && v.was);
+        const add = $('[data-p-add]');
+        add.classList.remove('is-done'); $('[data-p-view]').classList.remove('is-on');
+        add.disabled = !v || !v.available;
+        add.textContent = !v ? this.dataset.unavailable : v.available ? this.dataset.add : this.dataset.soldOut;
+        const q = $('[data-p-qty]'), r = v || p.variants[0];
+        q.min = r.min; q.step = r.step; if (r.max) q.max = r.max; else q.removeAttribute('max');
+        q.value = this.qtyFor(r, Number(q.value) || r.min);
+      }
+      qtyFor(v, n) {
+        const min = v.min || 1, step = v.step || 1;
+        let q = Math.max(min, Math.round((n - min) / step) * step + min);
+        if (v.max) q = Math.min(q, v.max - ((v.max - min) % step));
+        return q;
+      }
+      async buy() {
+        const i = this.st.open, v = this.variant(i), add = this.querySelector('[data-p-add]');
+        const quantity = v ? this.qtyFor(v, Number(this.querySelector('[data-p-qty]').value) || v.min) : 1, planId = this.querySelector('[data-p-plan]').value;
+        const line = { id: v && v.id, quantity }; if (planId) line.selling_plan = Number(planId);
+        if (i < 0 || !v || !v.available || add.classList.contains('is-busy')) return;
+        add.classList.add('is-busy');
+        try {
+          const res = await fetch('/cart/add.js', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items: [line] }) });
+          const body = await res.json();
+          const cart = await fetch('/cart.js', { headers: { Accept: 'application/json' } }).then((r) => r.json());
+          if (!res.ok) { this.toast(body.description || body.message || ''); return; }
+          const where = (this.dataset.countAt ? this.dataset.countAt + ', ' : '') + '[data-cart-count], .cart-count, .cart-count-bubble span[aria-hidden="true"]';
+          try { document.querySelectorAll(where).forEach((el) => { if (!this.contains(el)) { el.textContent = cart.item_count; el.parentElement.hidden = cart.item_count === 0; } }); } catch (e) {}
+          ['vs:cart-added', 'cart:refresh', 'cart:updated', 'cart:change'].forEach((t) => document.dispatchEvent(new CustomEvent(t, { bubbles: true, detail: { cart } })));
+          add.classList.add('is-done'); add.textContent = this.dataset.added + ' ✓';
+          this.querySelector('[data-p-view]').classList.add('is-on');
+          await this.fly(i);
+        } finally { add.classList.remove('is-busy'); }
+      }
+      cartIcon() {
+        const sel = this.dataset.cartIcon ? [this.dataset.cartIcon] : [];
+        sel.push('cart-icon', '#cart-icon-bubble', '[aria-controls="cart-drawer"]', '.cart-count-bubble');
+        for (const q of sel) { let list = []; try { list = [...document.querySelectorAll(q)]; } catch (e) {}
+          for (const el of list) { if (this.contains(el)) continue; const r = el.getBoundingClientRect(); if (r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) return el; } }
+        return null;
+      }
+      fly(i) {
+        if (!this.dataset.fly || still()) return Promise.resolve();
+        const p = this.pieces[i], cam = this.three.camera, cv = this.querySelector('[data-canvas]').getBoundingClientRect();
+        const c = p.holder.position.clone(); if (p.hang) c.y -= (p.h * p.s) / 2; c.project(cam);
+        const sx = cv.left + ((c.x + 1) / 2) * cv.width, sy = cv.top + ((1 - c.y) / 2) * cv.height;
+        const icon = this.cartIcon(), ir = icon ? icon.getBoundingClientRect() : { left: innerWidth - 56, top: 18, width: 36, height: 36 };
+        const tx = ir.left + ir.width / 2, ty = ir.top + ir.height / 2, H = 120, W = (p.w / p.h) * H;
+        const img = new Image(); img.className = 'vs-fly'; img.alt = ''; img.src = p.it.image;
+        img.style.width = W + 'px'; img.style.height = H + 'px'; document.body.appendChild(img);
+        const cx = (sx + tx) / 2, cy = Math.min(sy, ty) - 120, frames = [];
+        for (let k = 0; k <= 24; k++) { const t = k / 24, u = 1 - t; const mx = u * u * sx + 2 * u * t * cx + t * t * tx, my = u * u * sy + 2 * u * t * cy + t * t * ty; frames.push({ transform: `translate(${mx - W / 2}px, ${my - H / 2}px) scale(${1 - 0.85 * t})`, opacity: t > 0.85 ? 1 - ((t - 0.85) / 0.15) * 0.8 : 1, offset: t }); }
+        return img.animate(frames, { duration: 850, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' }).finished.then(() => { img.remove(); if (icon) { icon.classList.remove('vs-landed'); void icon.offsetWidth; icon.classList.add('vs-landed'); } }, () => img.remove());
+      }
+      toast(text) { const box = this.querySelector('[data-toast]'); if (!text) return; box.innerHTML = ''; const p = document.createElement('p'); p.textContent = text; box.appendChild(p); clearTimeout(box._t); box._t = setTimeout(() => { box.innerHTML = ''; }, 4000); }
+    }
+    customElements.define('virtual-store', VirtualStore);
+  }
+  </script>
+
+  <script src="./store-ui.js"></script>
+</body>
+</html>

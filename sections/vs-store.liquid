@@ -1,0 +1,1291 @@
+{%- comment -%}
+  STORE · a walk-in virtual store
+  A bright white gallery room at eye level: the brand's name over a long rail of clothing,
+  caps on a pegboard, shoes and bags on walls of floating shelves. The menu along the
+  bottom (Store · Clothing · Caps · Bags · Shoes) glides the camera to each. At the rail
+  the piece in the middle grows and steps forward; click it and the others fade, a glass
+  panel opens beside it with the sizes, and Add to cart puts it in Shopify's cart.
+  Three.js is loaded from jsDelivr; nothing else is added to the theme.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign cats = 'clothing,caps,bags,shoes' | split: ','
+-%}
+{%- if s.fonts == 'store' -%}
+  {%- # theme-check-disable RemoteAsset -%}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:ital,wght@1,800;1,900&display=swap">
+  {%- # theme-check-enable RemoteAsset -%}
+{%- endif -%}
+{%- style -%}
+  {%- if s.fonts != 'store' -%}
+    {{ s.sans_font | font_face: font_display: 'swap' }}
+    {{ s.sans_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+    {{ s.logo_font | font_face: font_display: 'swap' }}
+  {%- endif -%}
+  #vs-{{ section.id }} {
+    --vs-ink: {{ s.ink }};
+    --vs-wall: {{ s.wall }};
+    --vs-floor: {{ s.floor }};
+    --vs-wood: {{ s.wood }};
+    --vs-feature: {{ s.feature }};
+    --vs-metal: {{ s.metal }};
+    --vs-glow: {{ s.glow }};
+    --vs-logo-ink: {{ s.logo_ink }};
+    --vs-ok: {{ s.ok }};
+    {%- if s.fonts == 'store' %}
+    --vs-sans: 'Inter';
+    --vs-logo: 'Archivo';
+    {%- else %}
+    --vs-sans: {{ s.sans_font.family }}, {{ s.sans_font.fallback_families }};
+    --vs-logo: {{ s.logo_font.family }}, {{ s.logo_font.fallback_families }};
+    {%- endif %}
+  }
+{%- endstyle -%}
+
+<style>
+  virtual-store.vs { position: relative; display: block; height: calc({{ s.height }}svh - var(--header-group-height, var(--header-height, 0px))); min-height: 540px; overflow: hidden;
+    background: var(--vs-wall); color: var(--vs-ink); font-family: var(--vs-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; isolation: isolate; }
+  virtual-store [hidden] { display: none !important; }
+  virtual-store button { font: inherit; color: inherit; }
+  virtual-store p, virtual-store h2 { margin: 0; }
+  .vs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s; touch-action: pan-y; cursor: grab; }
+  .vs.is-ready .vs-canvas { opacity: 1; }
+  .vs-vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(20,14,8,0.32) 100%); }
+  .vs-vignette::after { content: ''; position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .vs.is-drag .vs-canvas { cursor: grabbing; }
+  .vs.is-point .vs-canvas { cursor: pointer; }
+  .vs-loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.5; transition: opacity 0.6s; pointer-events: none; }
+  .vs.is-ready .vs-loading { opacity: 0; }
+  .vs-flat { display: none; }
+  virtual-store.vs.is-flat { height: auto; min-height: 0; overflow: visible; padding: clamp(56px, 8vw, 96px) clamp(16px, 4vw, 48px) clamp(32px, 5vw, 64px); background: var(--vs-wall, #efe9df); }
+  .vs.is-flat > :not(.vs-flat):not(.vs-mast):not(.vs-toast):not(script) { display: none !important; }
+  .vs.is-flat .vs-flat { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr)); gap: clamp(12px, 2vw, 24px); }
+  .vs.is-flat .vs-mast { top: 22px; color: #111; text-shadow: none; }
+  .vs-card { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+  .vs-card { min-width: 0; }
+  .vs-card-pic { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; background: rgba(255, 255, 255, 0.55); }
+  .vs-card-pic img { position: absolute; inset: 10%; width: 80%; height: 80%; object-fit: contain; }
+  .vs-card-name { margin-top: 6px; font-size: 14px; font-weight: 600; }
+  .vs-card-price { font-size: 13px; opacity: 0.7; }
+
+  /* the store's name, small at the top */
+  .vs-mast { position: absolute; left: 50%; top: clamp(14px, 2.6svh, 26px); transform: translateX(-50%); z-index: 3; text-align: center; pointer-events: none; }
+  .vs-mast { color: #fff; text-shadow: 0 1px 12px rgba(0,0,0,0.35); }
+  .vs-mast b { display: block; font: italic 900 clamp(15px, 1.4vw, 19px)/1 var(--vs-logo), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; }
+  .vs-mast span { display: block; margin-top: 4px; font-size: 8.5px; letter-spacing: 0.32em; text-transform: uppercase; opacity: 0.55; }
+
+  /* the menu along the bottom */
+  .vs-menu { position: absolute; left: 50%; bottom: clamp(16px, 3.2svh, 30px); transform: translateX(-50%); z-index: 6; display: flex; gap: 2px; padding: 4px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none;
+    background: rgba(255, 255, 255, 0.82); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border-radius: 999px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 10px 30px rgba(20, 20, 20, 0.12); }
+  .vs-menu::-webkit-scrollbar { display: none; }
+  .vs-menu button { flex: none; padding: 9px 16px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: rgba(17, 17, 17, 0.62); transition: background 0.25s, color 0.25s; }
+  .vs-menu button:hover { color: #111; }
+  .vs-menu button[aria-current=true] { background: #111; color: #fff; }
+  .vs-menu button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+  /* under the piece in the middle of the rail: its name and price */
+  .vs-caption { width: auto !important; margin-left: 0 !important; translate: -50% 0; white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
+  .vs-caption { position: absolute; left: 0; top: 0; z-index: 3; width: 260px; margin-left: -130px; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.35s;
+    font-size: 12px; line-height: 1.4; color: rgba(17, 17, 17, 0.7); will-change: transform; }
+  .vs-caption b { font-weight: 600; color: #111; }
+  .vs-caption.is-on { opacity: 1; }
+  .vs-hint { color: rgba(255,255,255,0.8) !important; text-shadow: 0 1px 8px rgba(0,0,0,0.4);
+  }
+  .vs-hint { position: absolute; left: 0; right: 0; bottom: calc(clamp(16px, 3.2svh, 30px) + 54px); z-index: 3; text-align: center; font-size: 11px; letter-spacing: 0.08em; color: rgba(17, 17, 17, 0.5); pointer-events: none; transition: opacity 0.5s; }
+  .vs:not(.is-store) .vs-hint { opacity: 0; }
+
+  /* the glass panel beside a piece */
+  .vs-panel { position: absolute; right: clamp(16px, 4vw, 64px); top: 50%; z-index: 7; width: min(360px, calc(100% - 32px)); transform: translate(24px, -50%); opacity: 0; pointer-events: none;
+    transition: opacity 0.45s, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+    padding: 22px 22px 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.76); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 0 0 1px rgba(0, 0, 0, 0.05), 0 24px 60px rgba(20, 20, 20, 0.14); }
+  .vs.is-product .vs-panel { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+  .vs-pi { display: grid; gap: 4px; }
+  .vs-cat { font-size: 11px; color: rgba(17, 17, 17, 0.5); }
+  .vs-name { font-size: 19px; line-height: 1.22; font-weight: 600; letter-spacing: -0.01em; }
+  .vs-price { margin-top: 6px !important; font-size: 14px; font-weight: 600; display: flex; gap: 8px; }
+  .vs-price s { font-weight: 400; opacity: 0.45; }
+  .vs-colour { font-size: 11px; color: rgba(17, 17, 17, 0.55); }
+  .vs-opt { margin-top: 16px; }
+  .vs-opt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; margin-bottom: 8px; }
+  .vs-opt-top a { color: rgba(17, 17, 17, 0.5); text-decoration: underline; text-underline-offset: 2px; font-weight: 400; }
+  .vs-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vs-vals button { height: 38px; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 9px; background: rgba(255, 255, 255, 0.7); cursor: pointer; font-size: 12.5px; transition: border-color 0.2s, background 0.2s, color 0.2s; }
+  .vs-vals button:hover { border-color: rgba(17, 17, 17, 0.45); }
+  .vs-vals button.is-on { background: #111; color: #fff; border-color: #111; }
+  .vs-vals button.is-out { color: rgba(17, 17, 17, 0.3); text-decoration: line-through; }
+  .vs-plan { display: grid; gap: 6px; margin-top: 14px; font-size: 12px; font-weight: 500; }
+  .vs-plan select { height: 38px; padding: 0 10px; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 9px; background: rgba(255, 255, 255, 0.7); font: 12.5px var(--vs-sans), sans-serif; color: #111; }
+  .vs-qty { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 12px; font-weight: 500; }
+  .vs-step { display: flex; align-items: center; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 999px; background: rgba(255, 255, 255, 0.7); }
+  .vs-step button { width: 34px; height: 34px; border: 0; background: none; cursor: pointer; font-size: 16px; }
+  .vs-step input { width: 36px; border: 0; background: none; text-align: center; font: 600 13px var(--vs-sans), sans-serif; color: #111; -moz-appearance: textfield; }
+  .vs-step input::-webkit-inner-spin-button, .vs-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .vs-add { position: relative; width: 100%; height: 46px; margin-top: 18px; border: 0; border-radius: 999px; background: #111; color: #fff !important; cursor: pointer; font-size: 13.5px; font-weight: 600; overflow: hidden;
+    transition: background 0.35s, transform 0.15s; }
+  .vs-add:active { transform: scale(0.985); }
+  .vs-add:disabled { background: rgba(17, 17, 17, 0.25); cursor: not-allowed; }
+  .vs-add.is-done { background: var(--vs-ok); }
+  .vs-add.is-busy { opacity: 0.75; pointer-events: none; }
+  .vs-view { display: block; margin-top: 10px; text-align: center; font-size: 12px; color: rgba(17, 17, 17, 0.6); text-decoration: none; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .vs-view.is-on { opacity: 1; pointer-events: auto; }
+  .vs-grab { display: none; }
+  .vs-more { justify-self: start; margin-top: 4px; font-size: 12px; color: rgba(17, 17, 17, 0.6); text-decoration: underline; text-underline-offset: 3px; }
+  .vs-more:hover { color: #111; }
+  .vs-gal { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+  .vs-gal::-webkit-scrollbar { display: none; }
+  .vs-gal:empty { display: none; }
+  .vs-th { flex: 0 0 auto; width: 48px; height: 56px; padding: 0; border: 1px solid rgba(17, 17, 17, 0.12); border-radius: 8px; background: #f4f1ec; overflow: hidden; cursor: zoom-in; transition: border-color 0.2s; }
+  .vs-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vs-th.is-on { border-color: #111; box-shadow: 0 0 0 1px #111 inset; }
+  .vs-vals.is-sw { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vs-vals.is-sw button { position: relative; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid rgba(17, 17, 17, 0.14); background: var(--sw, #ddd) center / cover; box-shadow: 0 0 0 2px #fff inset; }
+  .vs-vals.is-sw button.is-on { background: var(--sw, #ddd) center / cover; color: inherit; border-color: #111; box-shadow: 0 0 0 2px #fff inset, 0 0 0 1px #111; }
+  .vs-vals.is-sw button.is-out::after { content: ""; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 1.5px; background: rgba(17, 17, 17, 0.55); transform: rotate(45deg); }
+  .vs-vals.is-sw button.is-out { text-decoration: none; opacity: 0.6; }
+  .vs-vals.is-sw button.is-photo { background-size: 170%; background-position: 50% 40%; background-color: #f4f1ec; }
+  .vs-opt-top b { font-weight: 400; color: rgba(17, 17, 17, 0.6); margin-left: 4px; }
+  .vs-zoom { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(18, 18, 16, 0.92); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .vs-zoom[hidden] { display: none; }
+  .vs-zoom img { width: auto; height: auto; max-width: min(88%, 900px); max-height: 82%; object-fit: contain; border-radius: 6px; }
+  .vs-zb { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: #111; cursor: pointer; }
+  .vs-zx { top: 16px; right: 16px; }
+  .vs-zp { left: 16px; top: 50%; margin-top: -22px; }
+  .vs-zn { right: 16px; top: 50%; margin-top: -22px; }
+  .vs-zc { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+  .vs-view:hover { color: #111; }
+  .vs-top { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 12px 0; }
+  .vs-pager { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(17, 17, 17, 0.05); }
+  .vs-pager[hidden] { display: none; }
+  .vs-pager button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background 0.2s; }
+  .vs-pager button:hover { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+  .vs-pager span { min-width: 44px; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: rgba(17, 17, 17, 0.6); }
+  .vs-x { display: grid; place-items: center; width: 32px; height: 32px; margin-left: auto; border: 0; border-radius: 50%; background: rgba(17, 17, 17, 0.06); color: inherit; cursor: pointer; transition: background 0.2s; }
+  .vs-x:hover { background: rgba(17, 17, 17, 0.12); }
+  .vs-fly { position: fixed; left: 0; top: 0; z-index: 2147483000; pointer-events: none; will-change: transform, opacity; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.25)); }
+  .vs-landed { animation: vs-landed 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  @keyframes vs-landed { 40% { transform: scale(1.3); } }
+  .vs-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vs-list:focus-within { position: absolute; left: 12px; top: 60px; z-index: 9; width: auto; height: auto; clip-path: none; padding: 10px 14px; background: #fff; border-radius: 10px; }
+  .vs-toast { position: absolute; left: 50%; top: 64px; z-index: 8; transform: translateX(-50%); font-size: 13px; }
+  .vs-toast p { padding: 9px 14px; border-radius: 999px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+  .vs-empty { padding: 80px 24px; text-align: center; font: 15px/1.5 system-ui, sans-serif; background: #f3f2f0; }
+
+  @media (max-width: 760px) {
+    .vs-panel { left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; transform: translateY(30px); padding: 18px 16px 14px; }
+    .vs.is-product .vs-panel { transform: none; }
+    .vs.is-product .vs-menu { opacity: 0; pointer-events: none; }
+    .vs-name { font-size: 17px; }
+    .vs-vals button { height: 36px; }
+    /* a compact sheet: solid, a handle to pull it down, sizes on one row, quantity beside the button */
+    .vs-panel { padding: 8px 14px 14px; border-radius: 20px; background: rgba(252, 251, 249, 0.96); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); touch-action: pan-x; }
+    .vs-grab { display: block; width: 36px; height: 4px; margin: 0 auto 6px; border-radius: 4px; background: rgba(17, 17, 17, 0.18); }
+    .vs-top { margin: 0 -4px 6px 0; }
+    .vs-pi { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+    .vs-cat { display: none; }
+    .vs-name { flex-basis: 100%; }
+    .vs-price { margin-top: 2px !important; }
+    .vs-more { margin: 0 0 0 auto; }
+    .vs-gal { margin-top: 10px; gap: 5px; }
+    .vs-th { width: 40px; height: 46px; }
+    .vs-zp, .vs-zn { top: auto; bottom: 14px; margin: 0; }
+    .vs-opt { margin-top: 12px; }
+    .vs-opt-top { margin-bottom: 6px; }
+    .vs-vals { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); }
+    .vs-vals button { height: 34px; }
+    .vs-buy { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+    .vs-buy .vs-qty { margin: 0; }
+    .vs-buy .vs-qty > span { display: none; }
+    .vs-buy .vs-add { flex: 1; margin: 0; height: 44px; }
+    .vs-view { display: none; margin-top: 10px; }
+    .vs-view.is-on { display: block; }
+    .vs-vals:not(.is-sw) { grid-template-columns: repeat(auto-fit, minmax(42px, 1fr)); }
+    .vs-panel { max-height: 72%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  }
+  /* short phones (or a tall theme header above the section): a tighter sheet, so the piece above it still shows */
+  @media (max-width: 760px) and (max-height: 760px) {
+    .vs-panel { padding-bottom: 10px; }
+    .vs-top { margin-bottom: 2px; }
+    .vs-name { font-size: 16px; }
+    .vs-th { width: 34px; height: 40px; border-radius: 6px; }
+    .vs-gal { margin-top: 8px; }
+    .vs-opt { margin-top: 8px; }
+    .vs-vals.is-sw button { width: 30px; height: 30px; }
+    .vs-vals button { height: 32px; }
+    .vs-buy { margin-top: 10px; }
+    .vs-buy .vs-add { height: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .vs-panel, .vs-caption { transition: none; } }
+</style>
+
+{%- liquid
+  assign total = 0
+  assign used = '|'
+  for block in section.blocks
+    if block.settings.image != blank
+      assign total = total | plus: 1
+      if block.settings.product != blank
+        assign used = used | append: block.settings.category | append: ':' | append: block.settings.product.handle | append: '|'
+      endif
+    endif
+  endfor
+  for c in cats
+    assign ck = c | append: '_collection'
+    if s[ck] != blank and s[ck].products_count > 0
+      assign total = total | plus: 1
+    endif
+  endfor
+  assign mf = s.cutout_metafield | default: 'custom.cutout' | split: '.'
+  assign mf_ns = mf[0]
+  assign mf_key = mf[1]
+-%}
+
+{%- if total > 0 -%}
+<virtual-store
+  id="vs-{{ section.id }}"
+  class="vs is-store"
+  data-brand="{{ s.brand | escape }}"
+  data-slogan="{{ s.slogan | escape }}"
+  data-mannequin="{% if s.mannequin != blank %}{{ s.mannequin | image_url: height: 1600 }}{% endif %}"
+  data-posters="{%- for n in (1..4) -%}{%- assign pk = 'poster_' | append: n -%}{%- if s[pk] != blank -%}{{ s[pk] | image_url: width: 900 }}{%- endif -%}{%- unless forloop.last -%}|{%- endunless -%}{%- endfor -%}"
+  data-cart-url="{{ routes.cart_url }}"
+  data-after-add="{{ s.after_add }}"
+  {%- if s.fly %} data-fly="1"{% endif %}
+  data-add="{{ s.add_label | escape }}"
+  data-added="{{ s.added_label | escape }}"
+  data-sold-out="{{ s.sold_out | escape }}"
+  data-unavailable="{{ s.unavailable | escape }}"
+  data-one-time="{{ s.one_time | escape }}"
+  {%- if s.cart_icon_selector != blank %} data-cart-icon="{{ s.cart_icon_selector | escape }}"{% endif %}
+  {%- if s.cart_count_selector != blank %} data-count-at="{{ s.cart_count_selector | escape }}"{% endif %}
+>
+  <canvas class="vs-canvas" role="img" aria-label="{{ s.room_label | escape }}" data-canvas></canvas>
+  <div class="vs-vignette" aria-hidden="true"></div>
+  <p class="vs-loading" aria-hidden="true">{{ s.loading | escape }}</p>
+  <div class="vs-mast"><b>{{ s.brand | escape }}</b><span>{{ s.tagline | escape }}</span></div>
+  <p class="vs-caption" aria-hidden="true" data-caption></p>
+  <p class="vs-hint" aria-hidden="true">{{ s.hint | escape }}</p>
+
+  <nav class="vs-menu" aria-label="{{ s.menu_label | escape }}">
+    <button type="button" data-go="store" aria-current="true">{{ s.store_word | escape }}</button>
+    {%- for c in cats -%}
+      {%- assign n = 0 -%}
+      {%- for block in section.blocks -%}{%- if block.settings.category == c and block.settings.image != blank %}{% assign n = n | plus: 1 %}{% endif -%}{%- endfor -%}
+      {%- assign ck = c | append: '_collection' -%}{%- if s[ck] != blank and s[ck].products_count > 0 %}{% assign n = n | plus: 1 %}{% endif -%}
+      {%- if n > 0 -%}
+        {%- capture word %}{% case c %}{% when 'clothing' %}{{ s.clothing_word }}{% when 'caps' %}{{ s.caps_word }}{% when 'bags' %}{{ s.bags_word }}{% when 'shoes' %}{{ s.shoes_word }}{% endcase %}{% endcapture -%}
+        <button type="button" data-go="{{ c }}" aria-current="false">{{ word | escape }}</button>
+      {%- endif -%}
+    {%- endfor -%}
+  </nav>
+
+  {%- comment -%} Shown instead of the room where the browser has no 3D (WebGL 2) or the 3D library cannot load. {%- endcomment -%}
+  <div class="vs-flat" data-flat></div>
+
+  <ul class="vs-list" aria-label="{{ s.list_label | escape }}" data-list></ul>
+
+  <aside class="vs-panel" aria-live="polite" data-panel inert>
+    <span class="vs-grab" aria-hidden="true"></span>
+    <div class="vs-top">
+      <div class="vs-pager" data-pager>
+        <button type="button" aria-label="{{ s.prev_label | escape }}" data-step="-1"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <span data-p-count></span>
+        <button type="button" aria-label="{{ s.next_label | escape }}" data-step="1"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </div>
+      <button type="button" class="vs-x" aria-label="{{ s.close_label | escape }}" data-x><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+    </div>
+    <div class="vs-pi">
+      <p class="vs-cat" data-p-cat></p>
+      <h2 class="vs-name" data-p-name></h2>
+      <p class="vs-price"><span data-p-price></span><s data-p-was hidden></s></p>
+      <p class="vs-colour" data-p-colour></p>
+      <a class="vs-more" href="#" data-p-link>{{ s.details_label | escape }} <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="vs-gal" role="list" aria-label="{{ s.photos_label | escape }}" data-p-gal></div>
+    <div data-p-opts></div>
+    <label class="vs-plan" data-p-plan-row hidden><span>{{ s.plan_label | escape }}</span><select data-p-plan></select></label>
+    <div class="vs-buy">
+    <div class="vs-qty"><span>{{ s.qty_label | escape }}</span><div class="vs-step"><button type="button" data-q="-1" aria-label="{{ s.less_label | escape }}">−</button><input type="number" inputmode="numeric" value="1" min="1" data-p-qty aria-label="{{ s.qty_label | escape }}"><button type="button" data-q="1" aria-label="{{ s.more_label | escape }}">+</button></div></div>
+    <button type="button" class="vs-add" data-p-add>{{ s.add_label | escape }}</button>
+    </div>
+    <a class="vs-view" href="{{ routes.cart_url }}" data-p-view>{{ s.view_cart | escape }} →</a>
+  </aside>
+  <div class="vs-toast" role="status" data-toast></div>
+  <div class="vs-zoom" data-zoom hidden>
+    <img alt="" width="900" height="1200" data-zi>
+    <button type="button" class="vs-zb vs-zx" aria-label="{{ s.close_label | escape }}" data-zx><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+    <button type="button" class="vs-zb vs-zp" aria-label="{{ s.prev_label | escape }}" data-zs="-1"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button type="button" class="vs-zb vs-zn" aria-label="{{ s.next_label | escape }}" data-zs="1"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <p class="vs-zc" data-zc></p>
+  </div>
+
+  <script type="application/json" data-items>
+    [
+      {%- assign first = true -%}
+      {%- assign srcs = 'blocks,clothing,caps,bags,shoes' | split: ',' -%}
+      {%- for src in srcs -%}
+        {%- if src == 'blocks' -%}
+          {%- assign list = section.blocks -%}{%- assign lim = 50 -%}
+        {%- else -%}
+          {%- assign ck = src | append: '_collection' -%}{%- assign mk = src | append: '_max' -%}
+          {%- if s[ck] == blank %}{% continue %}{% endif -%}
+          {%- assign list = s[ck].products -%}{%- assign lim = s[mk] | default: 12 -%}
+        {%- endif -%}
+      {%- for x in list limit: lim -%}
+        {%- if src == 'blocks' -%}
+          {%- assign b = x.settings -%}
+          {%- if b.image == blank %}{% continue %}{% endif -%}
+          {%- assign p = b.product -%}{%- assign cat = b.category -%}{%- assign img = b.image -%}{%- assign title = b.title -%}{%- assign kind = b.kind -%}{%- assign swap = b.swap_colour -%}{%- assign bid = x.id -%}
+        {%- else -%}
+          {%- assign p = x -%}{%- assign cat = src -%}
+          {%- assign key = '|' | append: cat | append: ':' | append: p.handle | append: '|' -%}
+          {%- if used contains key %}{% continue %}{% endif -%}
+          {%- comment -%} the picture in the room: the product's cut-out metafield, else its first image {%- endcomment -%}
+          {%- assign img = p.metafields[mf_ns][mf_key].value | default: p.featured_image -%}
+          {%- if img == blank %}{% continue %}{% endif -%}
+          {%- assign title = '' -%}{%- assign kind = p.type -%}{%- assign swap = s.collection_swap -%}{%- assign bid = nil -%}
+        {%- endif -%}
+        {%- assign iw = img.width | default: img.preview_image.width | default: 600 -%}
+        {%- assign ih = img.height | default: img.preview_image.height | default: 900 -%}
+        {%- unless first %},{% endunless %}{% assign first = false -%}
+        {
+          "block": {% if src == 'blocks' %}{{ bid | json }}{% else %}null{% endif %},
+          "cat": {{ cat | json }},
+          "title": {% if title != blank %}{{ title | json }}{% elsif p != blank %}{{ p.title | json }}{% else %}{{ s.untitled | json }}{% endif %},
+          "kind": {{ kind | json }},
+          "swap": {{ swap | json }},
+          "image": {{ img | image_url: height: 1100 | json }},
+          "thumb": {{ img | image_url: width: 480 | json }},
+          "px": [{{ iw }}, {{ ih }}],
+          "product": {% if p != blank %}{
+            "id": {{ p.id }}, "url": {{ p.url | json }}, "price": {{ p.price | money | json }},
+            "options": {{ p.options | json }},
+            "values": [{% for o in p.options_with_values %}[{% for v in o.values %}{{ v.name | default: v | json }}{% unless forloop.last %},{% endunless %}{% endfor %}]{% unless forloop.last %},{% endunless %}{% endfor %}],
+            "swatches": [{% for o in p.options_with_values %}[{% for v in o.values %}{% if v.swatch.image %}{"image": {{ v.swatch.image | image_url: width: 72 | json }}}{% elsif v.swatch.color %}{"color": "{{ v.swatch.color }}"}{% else %}null{% endif %}{% unless forloop.last %},{% endunless %}{% endfor %}]{% unless forloop.last %},{% endunless %}{% endfor %}],
+            "images": [{%- for m in p.images limit: 12 -%}{"id": {{ m.id }}, "src": {{ m | image_url: width: 1400 | json }}, "thumb": {{ m | image_url: width: 160 | json }}, "alt": {{ m.alt | default: p.title | json }}}{% unless forloop.last %},{% endunless %}{%- endfor -%}],
+            "single": {{ p.has_only_default_variant | json }},
+            "plans": [{%- assign pf = true -%}{%- for g in p.selling_plan_groups -%}{%- for sp in g.selling_plans -%}{% unless pf %},{% endunless %}{% assign pf = false %}{"id": {{ sp.id }}, "name": {{ sp.name | json }}}{%- endfor -%}{%- endfor -%}],
+            "needsPlan": {{ p.requires_selling_plan | json }},
+            "selected": {{ p.selected_or_first_available_variant.id }},
+            "variants": [{%- for x in p.variants -%}{"id": {{ x.id }}, "options": {{ x.options | json }}, "available": {{ x.available | json }}, "price": {{ x.price | money | json }}, "was": {% if x.compare_at_price > x.price %}{{ x.compare_at_price | money | json }}{% else %}""{% endif %}, "min": {{ x.quantity_rule.min | default: 1 }}, "step": {{ x.quantity_rule.increment | default: 1 }}, "max": {{ x.quantity_rule.max | default: 0 }}, "img": {% if x.featured_image %}{{ x.featured_image.id }}, "cut": {{ x.featured_image | image_url: height: 1100 | json }}, "cpx": [{{ x.featured_image.width | default: 600 }}, {{ x.featured_image.height | default: 900 }}]{% else %}null{% endif %}}{% unless forloop.last %},{% endunless %}{%- endfor -%}]
+          }{% else %}null{% endif %}
+        }
+      {%- endfor -%}
+      {%- endfor -%}
+    ]
+  </script>
+  <script>
+    (function (el) {
+      // the hidden list (keyboard and screen readers) and the grid shown where there is no 3D, from the same products as the room
+      var items = []; try { items = JSON.parse(el.querySelector('[data-items]').textContent); } catch (e) {}
+      var list = el.querySelector('[data-list]'), grid = el.querySelector('[data-flat]');
+      items.forEach(function (it, k) {
+        var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.dataset.pick = k; b.textContent = it.title; li.appendChild(b); list.appendChild(li);
+        var a = document.createElement('a'); a.className = 'vs-card'; a.href = it.product ? it.product.url : '#';
+        var pic = document.createElement('span'); pic.className = 'vs-card-pic'; var im = document.createElement('img'); im.src = it.thumb || it.image; im.alt = it.title; im.loading = 'lazy'; im.width = 480; im.height = 600; pic.appendChild(im);
+        var n = document.createElement('span'); n.className = 'vs-card-name'; n.textContent = it.title; a.append(pic, n);
+        if (it.product) { var pr = document.createElement('span'); pr.className = 'vs-card-price'; pr.textContent = it.product.price; a.appendChild(pr); }
+        grid.appendChild(a);
+      });
+      var flat = function () { el.classList.add('is-flat'); };
+      var c = document.createElement('canvas'), gl = null;
+      try { gl = window.WebGL2RenderingContext && c.getContext('webgl2'); } catch (e) {}
+      if (!gl) return flat();
+      setTimeout(function () { if (!el.built) flat(); }, 25000); // the 3D library never arrived (blocked or offline)
+    })(document.currentScript.closest('virtual-store'));
+  </script>
+  <script type="application/json" data-words>{{ s.clothing_word | append: '|' | append: s.caps_word | append: '|' | append: s.bags_word | append: '|' | append: s.shoes_word | json }}</script>
+</virtual-store>
+{%- elsif request.design_mode -%}
+  <div class="vs-empty">{{ s.empty_note | escape }}</div>
+{%- endif -%}
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js';
+
+if (!customElements.get('virtual-store')) {
+  const CATS = ['clothing', 'caps', 'bags', 'shoes'];
+  const ROOM = { x: 4.6, z0: -4.6, z1: 4.2, h: 3.9 };
+  const RAIL = { y: 1.98, z: -4.3, gap: 0.44, tallest: 1.06 };
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const damp = (k, dt) => 1 - Math.exp(-k * dt);
+
+  class VirtualStore extends HTMLElement {
+    connectedCallback() {
+      if (this.ready) return;
+      this.ready = true;
+      this.items = JSON.parse(this.querySelector('[data-items]').textContent);
+      const w = JSON.parse(this.querySelector('[data-words]').textContent).split('|');
+      this.catWord = { clothing: w[0], caps: w[1], bags: w[2], shoes: w[3] };
+      this.st = { mode: 'store', open: -1, yaw: 0, yawTo: 0, pitch: 0, railX: 0, railTo: 0, focus: -1, drag: null, idle: 0, cam: null };
+      const start = () => {
+        if (this.built || this.classList.contains('is-flat')) return; this.built = true;
+        try { this.build(); this.wire(); } catch (e) { console.warn('virtual-store: showing the simple grid instead of the room', e); this.classList.add('is-flat'); }
+      };
+      if ('IntersectionObserver' in window) { const io = new IntersectionObserver((en) => { if (en[0].isIntersecting) { io.disconnect(); start(); } }, { rootMargin: '100% 0px' }); io.observe(this); } else start();
+      this.onBlock = (e) => {
+        if (!e.detail || !this.contains(e.target) || !this.built) return;
+        const i = this.items.findIndex((x) => x.block === e.detail.blockId);
+        if (i >= 0) this.open(i);
+      };
+      document.addEventListener('shopify:block:select', this.onBlock);
+    }
+    disconnectedCallback() { this.cleanup && this.cleanup(); document.removeEventListener('shopify:block:select', this.onBlock); }
+
+    /* ───── the room ───── */
+    build() {
+      const st = this.st, cv = this.querySelector('[data-canvas]');
+      const css = getComputedStyle(this);
+      const col = (n, f) => new THREE.Color(css.getPropertyValue(n).trim() || f);
+      const WALL = col('--vs-wall', '#e8e1d6'), FEATURE = col('--vs-feature', '#26342d'), FLOOR = col('--vs-floor', '#c8c0b3'), WOOD = col('--vs-wood', '#c49563'),
+        METAL = col('--vs-metal', '#b8955a'), GLOW = col('--vs-glow', '#ffd49a'), INK = col('--vs-logo-ink', '#efe5cf');
+      const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+      const light = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+      this.q = { level: light ? 1 : 0 }; // 0 everything · 1 no floor reflection, sharper limit · 2 lower resolution · 3 no shadows
+      renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1.5 : 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+      const scene = new THREE.Scene();
+      scene.background = WALL.clone().multiplyScalar(0.5);
+      const camera = new THREE.PerspectiveCamera(52, 1, 0.05, 60);
+      this.three = { renderer, scene, camera };
+
+      /* painted textures: plaster that darkens into the corners, polished concrete, oak */
+      const paint = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+      const hex = (c) => '#' + c.getHexString();
+      let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const plaster = (base, wide, strength = 1) => paint(1024, 512, (g, w, h) => {
+        g.fillStyle = hex(base); g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 340; i++) { // trowel marks: soft light and dark clouds
+          const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 140, gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() > 0.5 ? `rgba(255,255,255,${0.05 * strength})` : `rgba(40,30,20,${0.05 * strength})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        const edge = (x0, y0, x1, y1, a) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(30,22,14,${a})`); gr.addColorStop(1, 'rgba(30,22,14,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); };
+        edge(0, h, 0, h * 0.6, 0.22); edge(0, 0, 0, h * 0.2, 0.12);
+        edge(0, 0, w * (wide ? 0.07 : 0.1), 0, 0.2); edge(w, 0, w * (wide ? 0.93 : 0.9), 0, 0.2);
+        for (let i = 0; i < 14000; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.035})`; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
+      });
+      const concrete = paint(1024, 1024, (g, w, h) => {
+        g.fillStyle = hex(FLOOR); g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 420; i++) { const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rnd() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(60,50,40,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+        for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(40,32,24,${rnd() * 0.06})`; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
+        g.strokeStyle = 'rgba(40,30,20,0.12)'; g.lineWidth = 2; for (const p of [w / 3, (2 * w) / 3]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); } // saw cuts
+      });
+      const grain = paint(512, 1024, (g, w, h) => {
+        g.fillStyle = hex(WOOD); g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 120; i++) { const x = rnd() * w; g.strokeStyle = `rgba(90,55,25,${0.04 + rnd() * 0.1})`; g.lineWidth = 0.6 + rnd() * 2.4; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= h; y += 20) g.lineTo(x + Math.sin(y * 0.01 + i) * (3 + rnd() * 3), y); g.stroke(); }
+        for (let i = 0; i < 6; i++) { const y = rnd() * h, kx = w * rnd(); const gr = g.createRadialGradient(kx, y, 0, kx, y, 40); gr.addColorStop(0, 'rgba(70,40,15,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, y - 40, w, 80); }
+      });
+      const glowTex = paint(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+      const haloTex = paint(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+
+      /* an environment for reflections: a soft room with bright panels, rendered once */
+      {
+        const env = new THREE.Scene(), shell = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 12), new THREE.MeshBasicMaterial({ color: WALL.clone().multiplyScalar(0.55), side: THREE.BackSide }));
+        env.add(shell);
+        const panel = (w, h, x, y, z, ry, c) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); p.position.set(x, y, z); p.rotation.set(Math.PI / 2, 0, ry); env.add(p); };
+        for (const x of [-3, 0, 3]) panel(0.5, 9, x, 2.9, 0, 0, GLOW.clone().multiplyScalar(5));
+        const pm = new THREE.PMREMGenerator(renderer);
+        scene.environment = pm.fromScene(env, 0.04).texture;
+        scene.environmentIntensity = 0.55;
+        pm.dispose();
+      }
+
+      const W = ROOM.x * 2, D = ROOM.z1 - ROOM.z0, ZC = (ROOM.z0 + ROOM.z1) / 2;
+      const mats = {
+        wall: (wide) => new THREE.MeshStandardMaterial({ map: plaster(WALL, wide, 0.5), roughness: 0.94 }),
+        feature: new THREE.MeshStandardMaterial({ map: plaster(FEATURE, true, 0.9), roughness: 0.7 }),
+        floor: new THREE.MeshStandardMaterial({ map: concrete, roughness: 0.3, metalness: 0.0, color: new THREE.Color(0.86, 0.85, 0.83) }),
+        ceil: new THREE.MeshStandardMaterial({ map: plaster(WALL.clone().lerp(new THREE.Color('#ffffff'), 0.3), true, 0.5), roughness: 1 }),
+        wood: new THREE.MeshStandardMaterial({ map: grain, roughness: 0.55 }),
+        metal: new THREE.MeshStandardMaterial({ color: METAL, roughness: 0.28, metalness: 1 }),
+        black: new THREE.MeshStandardMaterial({ color: '#1b1a19', roughness: 0.45, metalness: 0.4 }),
+        boucle: new THREE.MeshStandardMaterial({ color: '#efe8dc', roughness: 1 }),
+        rug: new THREE.MeshStandardMaterial({ map: paint(512, 512, (g, w, h) => { g.fillStyle = '#b9ab95'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,250,240' : '80,66,50'},${rnd() * 0.12})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.strokeStyle = 'rgba(80,66,50,0.25)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2, w * 0.44, 0, Math.PI * 2); g.stroke(); }), roughness: 1 }),
+        ceramic: new THREE.MeshStandardMaterial({ color: '#d9d0c3', roughness: 0.6 }),
+        leaf: new THREE.MeshStandardMaterial({ color: '#6d7c52', roughness: 0.8, side: THREE.DoubleSide }),
+        bark: new THREE.MeshStandardMaterial({ color: '#6d5c48', roughness: 1 }),
+        light: new THREE.MeshBasicMaterial({ color: GLOW.clone().lerp(new THREE.Color('#ffffff'), 0.4).multiplyScalar(1.6) })
+      };
+      const wood = mats.wood, steel = mats.metal;
+      const plane = (w, h, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.receiveShadow = true; scene.add(p); return p; };
+      const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; scene.add(b); return b; };
+      const glow = (w, h, x, y, z, ry, o = 0.5, tex = glowTex, rx = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: GLOW, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); p.renderOrder = 2; scene.add(p); return p; };
+      const blob = paint(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(30,24,18,1)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+      const shade = (w, h, o) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: o, depthWrite: false }));
+
+      /* the room: polished floor, plaster walls, a deep feature wall behind the rail, a ceiling with light slots */
+      const floor = plane(W, D, mats.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZC);
+      const ceil = plane(W, D, mats.ceil); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, ROOM.h, ZC);
+      const back = plane(W, ROOM.h, mats.feature); back.position.set(0, ROOM.h / 2, ROOM.z0);
+      const front = plane(W, ROOM.h, mats.wall(true)); front.position.set(0, ROOM.h / 2, ROOM.z1); front.rotation.y = Math.PI;
+      const left = plane(D, ROOM.h, mats.wall(false)); left.position.set(-ROOM.x, ROOM.h / 2, ZC); left.rotation.y = Math.PI / 2;
+      const right = plane(D, ROOM.h, mats.wall(false)); right.position.set(ROOM.x, ROOM.h / 2, ZC); right.rotation.y = -Math.PI / 2;
+      // a dark recessed plinth along every wall
+      for (const [x, z, ry, len] of [[0, ROOM.z0 + 0.004, 0, W], [0, ROOM.z1 - 0.004, Math.PI, W], [-ROOM.x + 0.004, ZC, Math.PI / 2, D], [ROOM.x - 0.004, ZC, -Math.PI / 2, D]]) {
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.07), new THREE.MeshBasicMaterial({ color: '#2a2622' })); b.position.set(x, 0.035, z); b.rotation.y = ry; scene.add(b);
+      }
+      // light slots in the ceiling, and a warm wash down the feature wall from a hidden cove
+      for (const x of [-2.6, 0, 2.6]) { const s = box(0.08, 0.02, D * 0.78, mats.light, x, ROOM.h - 0.005, ZC + 0.2); s.castShadow = false; }
+      box(W, 0.02, 0.06, mats.light, 0, ROOM.h - 0.01, ROOM.z0 + 0.04).castShadow = false;
+      glow(W, 1.7, 0, ROOM.h - 0.85, ROOM.z0 + 0.01, 0, 0.32);
+
+      // the light itself: dim sky, a soft overhead key for furniture shadows, warm spots on every display
+      scene.add(new THREE.HemisphereLight('#fff4e6', '#5c5045', 0.55));
+      const key = new THREE.DirectionalLight('#fff1dd', 0.9);
+      key.position.set(1.5, 7, 2.5); key.target.position.set(0, 0, -1);
+      key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 10; key.shadow.bias = -0.0005;
+      Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 20 });
+      scene.add(key, key.target);
+      const can = (x, z, tx, ty, tz) => { // a black track spot on the ceiling, pointed at what it lights
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.16, 18), mats.black); c.position.set(x, ROOM.h - 0.18, z); c.lookAt(tx, ty, tz); c.rotateX(Math.PI / 2); scene.add(c);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.04, 18), mats.light); lens.position.set(0, -0.081, 0); lens.rotation.x = Math.PI / 2; c.add(lens);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), mats.black); stem.position.set(x, ROOM.h - 0.05, z); scene.add(stem);
+      };
+      const coneTex = paint(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+      const coneMat = new THREE.MeshBasicMaterial({ map: coneTex, color: GLOW, transparent: true, opacity: 0.085, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+      const spot = (x, y, z, tx, ty, tz, power, angle = 0.42, shadow = false, cone = true) => {
+        const s = new THREE.SpotLight(GLOW, power, 9, angle, 0.85, 2);
+        s.position.set(x, y, z); s.target.position.set(tx, ty, tz);
+        if (shadow && !light) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.radius = 6; s.shadow.bias = -0.0008; }
+        scene.add(s, s.target); can(x, z, tx, ty, tz);
+        if (cone) { const from = new THREE.Vector3(x, ROOM.h - 0.26, z), dir = new THREE.Vector3(tx, ty, tz).sub(from), L = dir.length() * 0.92; dir.normalize();
+          const m = new THREE.Mesh(new THREE.ConeGeometry(Math.tan(angle) * L * 0.72, L, 40, 1, true), coneMat); // apex at the lamp
+          m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); m.position.copy(from).addScaledVector(dir, L / 2); m.renderOrder = 2; scene.add(m); }
+        return s;
+      };
+
+      /* the clothing rail: brass on the deep wall, the name above it in warm cream, lit from above */
+      const clothes = this.items.map((x, i) => i).filter((i) => this.items[i].cat === 'clothing');
+      RAIL.gap = clothes.length > 14 ? Math.max(0.34, 6.6 / (clothes.length - 1)) : 0.44; // a long rail hangs closer, to stay inside the room
+      const half = Math.max(1.2, ((clothes.length - 1) * RAIL.gap) / 2);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, half * 2 + 0.9, 20), steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, RAIL.y, RAIL.z); bar.castShadow = true; scene.add(bar);
+      for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, RAIL.z - ROOM.z0, 12), steel); arm.rotation.x = Math.PI / 2; arm.position.set(sx * (half + 0.4), RAIL.y, (RAIL.z + ROOM.z0) / 2); scene.add(arm); const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 24), steel); plate.rotation.x = Math.PI / 2; plate.position.set(sx * (half + 0.4), RAIL.y, ROOM.z0 + 0.006); scene.add(plate); }
+      for (const x of [-half * 0.66, 0, half * 0.66]) spot(x, ROOM.h - 0.25, RAIL.z + 1.15, x, 1.35, ROOM.z0, 26, 0.5, x === 0);
+      // oak plinth under the rail, with a strip of light along its foot
+      box(half * 2 + 1.2, 0.1, 0.38, wood, 0, 0.05, ROOM.z0 + 0.19);
+      box(half * 2 + 1.2, 0.008, 0.02, mats.light, 0, 0.004, ROOM.z0 + 0.39).castShadow = false;
+
+      const brand = this.dataset.brand || 'Store';
+      const drawLogo = (g, w, h) => {
+        g.clearRect(0, 0, w, h);
+        const fam = css.getPropertyValue('--vs-logo').trim() || 'Archivo';
+        let size = 300; g.font = `italic 900 ${size}px ${fam}, Arial Black, sans-serif`;
+        while (g.measureText(brand.toUpperCase()).width > w * 0.9 && size > 60) { size -= 10; g.font = `italic 900 ${size}px ${fam}, Arial Black, sans-serif`; }
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.shadowColor = 'rgba(255,214,150,0.55)'; g.shadowBlur = 40; g.fillStyle = hex(INK); g.fillText(brand.toUpperCase(), w / 2, h / 2); // a soft halo, as if backlit
+        g.shadowBlur = 0; g.fillText(brand.toUpperCase(), w / 2, h / 2);
+      };
+      const logo = paint(2048, 512, drawLogo);
+      const logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: logo, transparent: true, depthWrite: false }));
+      logoMesh.position.set(0, 2.78, ROOM.z0 + 0.03); scene.add(logoMesh);
+      glow(3.2, 1.2, 0, 2.78, ROOM.z0 + 0.015, 0, 0.12, haloTex);
+      this.logoTex = logo;
+      document.fonts && document.fonts.ready.then(() => { drawLogo(logo.image.getContext('2d'), 2048, 512); logo.needsUpdate = true; this.kick && this.kick(); });
+
+      /* caps: an oak pegboard on the left wall, backlit, with its own spot */
+      const caps = this.items.map((x, i) => i).filter((i) => this.items[i].cat === 'caps');
+      // the board grows with the caps: three across up to nine, then four across, up to three rows
+      const pegCols = caps.length > 9 ? 4 : 3, pegRows = Math.max(2, Math.min(3, Math.ceil(caps.length / pegCols))), pegW = pegCols * 0.62 + 0.24, pegH = pegRows * 0.4 + 0.3, pegY = 1.62;
+      this.peg = { cols: pegCols, top: pegY + pegH / 2 - 0.2 };
+      const peg = paint(1024, 640, (g, w, h) => { // birch ply: pale, with a fine even grain, then the holes
+        g.fillStyle = hex(WOOD.clone().lerp(new THREE.Color('#f1e4cc'), 0.35)); g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 260; i++) { const y = rnd() * h; g.strokeStyle = `rgba(120,80,40,${0.025 + rnd() * 0.05})`; g.lineWidth = 0.5 + rnd() * 1.2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.006 + i) * 2.5); g.stroke(); }
+        for (let y = 24; y < h; y += 40) for (let x = 24; x < w; x += 40) { g.fillStyle = 'rgba(40,24,10,0.6)'; g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill(); } });
+      peg.colorSpace = THREE.SRGBColorSpace;
+      const pegMat = new THREE.MeshStandardMaterial({ map: peg, roughness: 0.6 });
+      const pegboard = new THREE.Mesh(new THREE.BoxGeometry(0.04, pegH, pegW), [pegMat, wood, wood, wood, wood, wood]);
+      pegboard.position.set(-ROOM.x + 0.07, pegY, -1.2); pegboard.castShadow = true; pegboard.receiveShadow = true; scene.add(pegboard);
+      glow(pegW + 0.7, pegH + 0.7, -ROOM.x + 0.012, pegY, -1.2, Math.PI / 2, 0.38, haloTex);
+      spot(-ROOM.x + 1.5, ROOM.h - 0.25, -1.2, -ROOM.x, 1.6, -1.2, 22, 0.55, true);
+
+
+      /* shoes and bags: a wall each of single floating shelves, every piece with its name, price and kind beneath,
+         (the shoe wall on the right, the bags on the front wall) */
+      const shoes = this.items.map((x, i) => i).filter((i) => this.items[i].cat === 'shoes');
+      const bags = this.items.map((x, i) => i).filter((i) => this.items[i].cat === 'bags');
+      const slots = {};
+      const ledgeMat = new THREE.MeshStandardMaterial({ color: FEATURE.clone().lerp(new THREE.Color('#ffffff'), 0.28), roughness: 0.35, metalness: 0.6 });
+      const label = (it) => paint(640, 150, (g, w, h) => {
+        const ink = hex(INK);
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = ink; g.font = `600 46px ${css.getPropertyValue('--vs-sans').trim() || 'Inter'}, Arial, sans-serif`; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillText(it.title, 0, 6);
+        g.font = '400 34px "JetBrains Mono", "Courier New", monospace'; g.textAlign = 'right'; g.globalAlpha = 0.8; g.fillText(it.product ? it.product.price.replace(/\.00$/, '') : '', w, 14);
+        g.textAlign = 'left'; g.globalAlpha = 0.55; g.font = '400 28px "JetBrains Mono", "Courier New", monospace'; g.fillText((it.kind || '').toUpperCase().split('').join(' '), 0, 84);
+      });
+      const gridWall = (list, o) => { // o: { along: 'z' | 'x', at, normal: [nx, nz], centre, cols, rows, gapA, gapY, y0, face, itemH }
+        const n = list.length; if (!n) return;
+        const cols = o.cols || Math.min(5, n), rows = Math.ceil(n / cols), wA = cols * o.gapA, hY = rows * o.gapY;
+        const P = (a, y, d) => (o.along === 'z' ? new THREE.Vector3(o.at + o.normal[0] * d, y, a) : new THREE.Vector3(a, y, o.at + o.normal[1] * d));
+        // a deep panel behind the whole wall of them, lit from above
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(wA + 0.5, hY + 0.55), new THREE.MeshStandardMaterial({ map: plaster(FEATURE, true, 0.9), roughness: 0.75 }));
+        panel.position.copy(P(o.centre, o.y0 + hY / 2 - o.gapY / 2 + 0.22, 0.006)); panel.rotation.y = o.face; panel.receiveShadow = true; scene.add(panel);
+        glow(wA + 0.5, 0.9, 0, 0, 0, o.face, 0.25).position.copy(P(o.centre, o.y0 + hY - o.gapY / 2 + 0.05, 0.01));
+        for (const sx of [-1, 1]) { const ap = P(o.centre + sx * wA * 0.25, 0, 0); spot(ap.x + o.normal[0] * 1.6, ROOM.h - 0.25, ap.z + o.normal[1] * 1.6, ap.x, o.y0 + hY / 2, ap.z, 14, 0.62); }
+        list.forEach((i, k) => {
+          const c = k % cols, r = Math.floor(k / cols), rowN = Math.min(cols, n - r * cols);
+          const a = o.centre + (c - (rowN - 1) / 2) * o.gapA * o.dir, y = o.y0 + (rows - 1 - r) * o.gapY;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(o.gapA * 0.82, 0.022, 0.16), ledgeMat); shelf.position.copy(P(a, y - 0.011, 0.08)); shelf.rotation.y = o.face; shelf.castShadow = true; shelf.receiveShadow = true; scene.add(shelf);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(o.gapA * 0.8, 0.004, 0.01), mats.light); strip.position.copy(P(a, y - 0.024, 0.15)); strip.rotation.y = o.face; scene.add(strip);
+          const lt = new THREE.Mesh(new THREE.PlaneGeometry(o.gapA * 0.82, (o.gapA * 0.82 * 150) / 640), new THREE.MeshBasicMaterial({ map: label(this.items[i]), transparent: true, depthWrite: false }));
+          lt.position.copy(P(a, y - 0.17, 0.01)); lt.rotation.y = o.face; scene.add(lt);
+          slots[i] = { pos: P(a, y + 0.004, 0.11), face: o.face, h: o.itemH, label: lt };
+        });
+      };
+      const shoeWall = { along: 'z', at: ROOM.x, normal: [-1, 0], face: -Math.PI / 2, dir: -1, centre: -0.75, gapA: 0.8, gapY: 0.68, y0: 0.66, itemH: 0.27, cols: shoes.length > 12 ? 5 : 4 };
+      if (shoes.length > 15) shoeWall.cols = Math.ceil(shoes.length / 3);
+      gridWall(shoes, shoeWall);
+      const bagWall = { along: 'x', at: ROOM.z1, normal: [0, -1], face: Math.PI, dir: -1, centre: 0, gapA: 0.92, gapY: 0.86, y0: bags.length > 5 ? 0.78 : 1.0, itemH: 0.5, cols: Math.min(5, Math.max(1, Math.ceil(bags.length / (bags.length > 5 ? 2 : 1)))) };
+      gridWall(bags, bagWall);
+      const shelfZ = shoeWall.centre, cube = { x: 0, z: ROOM.z1, face: Math.PI };
+
+      /* the middle of the room: a round rug, a bouclé bench; olive trees in the corners; a framed print; a doorway */
+      { const rug = new THREE.Mesh(new THREE.CircleGeometry(1.5, 64), mats.rug); rug.rotation.x = -Math.PI / 2; rug.position.set(-0.6, 0.006, 1.4); rug.receiveShadow = true; scene.add(rug);
+        const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.36, 48), mats.boucle); seat.position.set(-0.6, 0.24, 1.4); seat.castShadow = true; seat.receiveShadow = true; scene.add(seat);
+        const top = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.07, 16, 64), mats.boucle); top.rotation.x = Math.PI / 2; top.position.set(-0.6, 0.42, 1.4); top.castShadow = true; scene.add(top);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 40), mats.black); base.position.set(-0.6, 0.03, 1.4); scene.add(base);
+        spot(-0.6, ROOM.h - 0.25, 1.4, -0.6, 0.3, 1.4, 10, 0.5, false, false); }
+      const tree = (x, z, s) => {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * s, 0.24 * s, 0.6 * s, 32), mats.ceramic); pot.position.set(x, 0.3 * s, z); pot.castShadow = true; pot.receiveShadow = true; scene.add(pot);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 1.7 * s, 8), mats.bark); trunk.position.set(x, 1.4 * s, z); trunk.rotation.z = 0.06; trunk.castShadow = true; scene.add(trunk);
+        const n = 1400, leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.02), mats.leaf, n), o = new THREE.Object3D();
+        for (let i = 0; i < n; i++) {
+          const c = Math.floor(rnd() * 6), cx = [0, 0.26, -0.22, 0.14, -0.1, 0.05][c], cy = [2.25, 2.0, 1.95, 1.75, 2.45, 1.6][c], cz = [0, -0.12, 0.14, 0.22, -0.06, -0.2][c];
+          const u = rnd() * Math.PI * 2, v = Math.acos(2 * rnd() - 1), r = 0.3 * Math.cbrt(rnd());
+          o.position.set(x + (cx + r * Math.sin(v) * Math.cos(u)) * s, (cy + r * Math.cos(v) * 0.8) * s, z + (cz + r * Math.sin(v) * Math.sin(u)) * s);
+          o.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); o.updateMatrix(); leaves.setMatrixAt(i, o.matrix);
+        }
+        leaves.castShadow = true; scene.add(leaves);
+      };
+      tree(-ROOM.x + 0.42, ROOM.z0 + 0.42, 1.0); // tucked deep into the back-left corner, beside the end of the rail
+      tree(-ROOM.x + 0.6, ROOM.z1 - 0.6, 1.0); // front-left corner, clear of the posters on the right wall
+      /* a dressed mannequin in the front-right corner: the merchant's cut-out picture (on its own stand), under its own spot.
+         The picture turns gently to face the visitor (within a limit), so it never shows its edge. */
+      if (this.dataset.mannequin) {
+        const mx = ROOM.x - 1.5, mz = ROOM.z1 - 0.65, H = 2.0, face = Math.atan2(-mx, -mz + 0.6); // looks towards the middle of the room
+        const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: 0.4, depthWrite: false })); // a soft contact shadow under its own stand
+        pool.rotation.x = -Math.PI / 2; pool.position.set(mx, 0.003, mz); scene.add(pool);
+        const mm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.965, 0.92), transparent: true, alphaTest: 0.03, depthWrite: false, opacity: 0 });
+        const fig = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mm), holder = new THREE.Group();
+        holder.position.set(mx, 0, mz); holder.rotation.y = face; holder.add(fig); scene.add(holder);
+        new THREE.TextureLoader().setCrossOrigin('anonymous').load(this.dataset.mannequin.startsWith('//') ? location.protocol + this.dataset.mannequin : this.dataset.mannequin, (t) => {
+          t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mm.map = t; mm.opacity = 1; mm.needsUpdate = true;
+          fig.scale.set((t.image.width / t.image.height) * H, H, 1); fig.position.y = H / 2; this.kick && this.kick();
+        });
+        this.manq = { holder, face, turn: -0.32 }; // turned a little to the visitor's left
+        spot(mx - 0.9, ROOM.h - 0.25, mz - 0.9, mx, 1.0, mz, 9, 0.36);
+      }
+      /* on the walls: oak slats, brass wall lights, framed art, floating shelves with ceramics and books */
+      const slats = (x0, z0, z1, h, side) => { // vertical oak slats against a side wall
+        const n = Math.floor((z1 - z0) / 0.09), g = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, h, 0.05), wood, n), o = new THREE.Object3D();
+        for (let i = 0; i < n; i++) { o.position.set(x0 - side * 0.015, h / 2 + 0.08, z0 + i * 0.09 + 0.045); o.updateMatrix(); g.setMatrixAt(i, o.matrix); }
+        g.castShadow = true; g.receiveShadow = true; scene.add(g);
+        const back = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, h), new THREE.MeshStandardMaterial({ color: '#1f1b17', roughness: 1 })); back.position.set(x0 - side * 0.002, h / 2 + 0.08, (z0 + z1) / 2); back.rotation.y = -side * Math.PI / 2; scene.add(back);
+      };
+      const ART = [[FEATURE, '#c46a45', '#e9dcc4'], ['#e9dcc4', FEATURE, '#b8955a'], ['#c46a45', '#e9dcc4', FEATURE], [FEATURE, '#e9dcc4', '#b8955a']];
+      const posters = (this.dataset.posters || '').split('|');
+      const art = (x, y, z, ry, w, h, v) => { // a framed poster (the merchant's picture), else an abstract print in the store's colours
+        const [a, b2, c] = ART[v % 4].map((q) => (typeof q === 'string' ? q : hex(q)));
+        const tex = paint(400, Math.round((400 * h) / w), (g, W2, H2) => {
+          g.fillStyle = c; g.fillRect(0, 0, W2, H2);
+          g.fillStyle = a; g.beginPath(); g.moveTo(W2 * 0.18, H2); g.lineTo(W2 * 0.18, H2 * 0.45); g.arc(W2 * 0.5, H2 * 0.45, W2 * 0.32, Math.PI, 0); g.lineTo(W2 * 0.82, H2); g.fill();
+          g.fillStyle = b2; g.beginPath(); g.arc(W2 * (v % 2 ? 0.3 : 0.68), H2 * 0.3, W2 * 0.13, 0, Math.PI * 2); g.fill();
+          for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; g.fillRect(Math.random() * W2, Math.random() * H2, 1, 1); }
+        });
+        const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+        const fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.035), mats.black); fr.position.z = 0.018; fr.castShadow = true; g.add(fr);
+        const mount = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: '#f3efe7', roughness: 1 })); mount.position.z = 0.036; g.add(mount);
+        const url = posters[v], pw = url ? w * 0.9 : w * 0.78, ph = url ? h * 0.92 : h * 0.82;
+        const pm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+        const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), pm); pic.position.z = 0.037; g.add(pic);
+        if (url) new THREE.TextureLoader().setCrossOrigin('anonymous').load(url.startsWith('//') ? location.protocol + url : url, (t) => {
+          t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+          const a = t.image.width / t.image.height, f = pw / ph; // cover the frame, cropping the long side
+          if (a > f) { t.repeat.set(f / a, 1); t.offset.set((1 - f / a) / 2, 0); } else { t.repeat.set(1, a / f); t.offset.set(0, (1 - a / f) / 2); }
+          pm.map = t; pm.needsUpdate = true; this.kick && this.kick();
+        });
+      };
+      const ledge = (x, y, z, ry, w) => { // a floating oak shelf with a vase, a bowl and a few books
+        const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+        const sh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, 0.24), wood); sh.position.z = 0.12; sh.castShadow = true; sh.receiveShadow = true; g.add(sh);
+        const vase = new THREE.Mesh(new THREE.LatheGeometry([0.001, 0.05, 0.075, 0.07, 0.03, 0.035].map((r, i) => new THREE.Vector2(r, i * 0.06)), 28), mats.ceramic); vase.position.set(-w * 0.3, 0.02, 0.12); vase.castShadow = true; g.add(vase);
+        const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.08, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2b2a27', roughness: 0.5 })); bowl.rotation.x = Math.PI; bowl.position.set(w * 0.05, 0.1, 0.12); bowl.castShadow = true; g.add(bowl);
+        ['#d8cfc0', '#7d4b32', '#2c3a33', '#e6dfd3'].forEach((c, i) => { const bk = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2 - i * 0.015, 0.16), new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })); bk.position.set(w * 0.3 + i * 0.037, 0.12 - i * 0.0075, 0.11); bk.castShadow = true; g.add(bk); });
+      };
+      // the left wall: lights either side of the pegboard, a pair of prints and a shelf towards the front
+      art(-ROOM.x, 1.75, 1.55, Math.PI / 2, 0.62, 0.84, 0); art(-ROOM.x, 1.75, 2.35, Math.PI / 2, 0.62, 0.84, 1);
+      ledge(-ROOM.x, 1.05, 1.95, Math.PI / 2, 1.3);
+      // the right wall: two posters towards the front
+      art(ROOM.x, 1.72, 2.1, -Math.PI / 2, 0.72, 1.0, 2); art(ROOM.x, 1.72, 3.1, -Math.PI / 2, 0.72, 1.0, 3);
+      // the front wall: a shelf with a print above it, and the slogan
+      { const t = paint(1024, 128, (g, w, h) => { g.fillStyle = hex(FEATURE); g.font = '600 46px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((this.dataset.slogan || '').toUpperCase().split('').join(String.fromCharCode(8202)), w / 2, h / 2); });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.4), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(0, 2.75, ROOM.z1 - 0.01); m.rotation.y = Math.PI; scene.add(m); }
+
+      /* the polished floor reflects the room: the scene is drawn once more from below, into a texture the floor mixes in */
+      const reflRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+      const mirror = new THREE.PerspectiveCamera(), texMatrix = new THREE.Matrix4();
+      const reflUniforms = { tRefl: { value: reflRT.texture }, uTex: { value: texMatrix }, uAmt: { value: 0.42 }, uPx: { value: new THREE.Vector2(1, 1) } };
+      mats.floor.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, reflUniforms);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uTex; varying vec4 vRefl;').replace('#include <project_vertex>', '#include <project_vertex>\nvRefl = uTex * modelMatrix * vec4(transformed, 1.0);');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRefl; uniform float uAmt; uniform vec2 uPx; varying vec4 vRefl;').replace('#include <opaque_fragment>', `#include <opaque_fragment>
+          vec2 ruv = vRefl.xy / vRefl.w; vec3 rc = vec3(0.0);
+          for (int i = 0; i < 9; i++) { float a = float(i) * 2.39996; float rr = sqrt(float(i) / 9.0) * 5.0; rc += texture2D(tRefl, ruv + vec2(cos(a), sin(a)) * rr * uPx).rgb; }
+          gl_FragColor.rgb += rc / 9.0 * uAmt;`);
+      };
+      const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3(), upV = new THREE.Vector3();
+      this.reflect = () => {
+        const pr = renderer.getPixelRatio(), w = Math.round(cv.clientWidth * pr * 0.5), h = Math.round(cv.clientHeight * pr * 0.5);
+        if (reflRT.width !== w || reflRT.height !== h) reflRT.setSize(w, h);
+        reflUniforms.uPx.value.set(1 / w, 1 / h);
+        camera.updateMatrixWorld();
+        mirror.position.copy(camera.position).setY(-camera.position.y);
+        camera.getWorldDirection(tmpV); tmpL.copy(camera.position).add(tmpV); tmpL.y = -tmpL.y;
+        upV.set(0, 1, 0).applyQuaternion(camera.quaternion); upV.y = -upV.y; mirror.up.copy(upV);
+        mirror.lookAt(tmpL); mirror.fov = camera.fov; mirror.aspect = camera.aspect; mirror.near = camera.near; mirror.far = camera.far; mirror.updateProjectionMatrix(); mirror.updateMatrixWorld();
+        texMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse);
+        floor.visible = false;
+        renderer.setRenderTarget(reflRT); renderer.render(scene, mirror); renderer.setRenderTarget(null);
+        floor.visible = true;
+      };
+
+      // every piece is its own picture, cut out, at its place
+      const loader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+      this.loadPic = (url, done) => loader.load(url.startsWith('//') ? location.protocol + url : url, (bmp) => { const t = new THREE.Texture(bmp); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; renderer.initTexture(t); done(t); });
+      let pending = this.items.length;
+      const done = () => { if (--pending <= 0) { this.classList.add('is-ready'); this.kick(); } };
+      const maxH = Math.max(...clothes.map((i) => this.items[i].px[1]), 1);
+      this.pieces = this.items.map((it, i) => {
+        const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 8;
+        loader.load(it.image.startsWith('//') ? location.protocol + it.image : it.image, (bmp) => { tex.image = bmp; tex.needsUpdate = true; renderer.initTexture(tex); done(); }, undefined, done);
+        const [pw, ph] = it.px;
+        let h, base = new THREE.Vector3(), face = 0, hang = false; // face: the way the picture looks (radians about y)
+        if (it.cat === 'clothing') {
+          const k = clothes.indexOf(i); h = (ph / maxH) * RAIL.tallest; hang = true;
+          base.set(k * RAIL.gap - ((clothes.length - 1) * RAIL.gap) / 2, RAIL.y + 0.02, RAIL.z + 0.02);
+        } else if (it.cat === 'caps') {
+          const k = caps.indexOf(i), cols = this.peg.cols; h = 0.22;
+          base.set(-ROOM.x + 0.2, this.peg.top - Math.floor(k / cols) * 0.4 - h / 2 + 0.06, -1.2 + ((k % cols) - (cols - 1) / 2) * 0.62); face = Math.PI / 2;
+        } else if (it.cat === 'shoes') {
+          const sl = slots[i]; h = sl.h; base.copy(sl.pos); base.y += h / 2; face = sl.face;
+        } else {
+          const sl = slots[i]; h = sl.h; base.copy(sl.pos); base.y += h / 2; face = sl.face;
+        }
+        const w = (pw / ph) * h;
+        const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1, 0.965, 0.92), transparent: true, alphaTest: 0.03, depthWrite: false });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        const holder = new THREE.Group(); holder.position.copy(base); holder.rotation.y = face; holder.add(mesh); scene.add(holder);
+        mesh.scale.set(w, h, 1); mesh.position.y = hang ? -h / 2 : 0;
+        const sh = shade(w * 1.25, h * 1.05, hang ? 0.16 : 0.12); sh.position.set(0.05, hang ? -h / 2 - 0.03 : -0.02, -0.03); holder.add(sh);
+        return { i, it, holder, mesh, mat, sh, w, h, base: base.clone(), face, hang, label: slots[i] && slots[i].label, sit: !!slots[i], lo: 1, s: 1, z: 0, op: 1, off: 0, sw: 0, swV: 0 };
+      });
+      this.lists = { clothing: clothes, caps, bags, shoes };
+      this.railHalf = ((clothes.length - 1) * RAIL.gap) / 2;
+
+      /* the camera's places */
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const centre = V(0, 1.62, 0.6);
+      const stops = {
+        caps: { pos: V(-2.2, 1.62, -1.2), look: V(-ROOM.x, 1.55, -1.2) },
+        shoes: { pos: V(ROOM.x - (shoeWall.cols > 4 ? 3.35 : 2.75), 1.35, shelfZ), look: V(ROOM.x, 1.3, shelfZ), phone: 1.35 },
+        bags: { pos: V(0, 1.4, ROOM.z1 - 2.4), look: V(0, 1.3, ROOM.z1), phone: 1.5 }
+      };
+      const cam = { pos: centre.clone().add(V(0, 0.05, 1.2)), look: V(0, 1.5, -3) }, tp = new THREE.Vector3(), tl = new THREE.Vector3(), v = new THREE.Vector3();
+      let Wd = 1, Hd = 1, narrow = false, railDist = 2;
+      const size = () => {
+        Wd = this.clientWidth; Hd = this.clientHeight; narrow = Wd < 760;
+        renderer.setSize(Wd, Hd, false); camera.aspect = Wd / Hd;
+        camera.fov = narrow ? 62 : 50; camera.updateProjectionMatrix();
+        // at the rail: the whole garment, grown, with room for its caption
+        railDist = (narrow ? 2.0 : 2.95) / (2 * Math.tan((camera.fov / 2) * (Math.PI / 180))) + 0.1;
+      };
+      size();
+      const ro = new ResizeObserver(() => { size(); this.kick(); }); ro.observe(this);
+
+      const caption = this.querySelector('[data-caption]'), sheet = this.querySelector('[data-panel]');
+      let raf = 0, last = 0, seen = false;
+      const DRIFT_END = 25; // seconds of slow idle turn before the room rests and stops drawing
+      const frame = (now) => {
+        raf = 0;
+        // at most 60 frames a second (120 Hz screens would double the work for no gain), 30 while only drifting
+        if (last && now - last < (this.lazy ? 32 : 15)) { raf = requestAnimationFrame(frame); return; }
+        const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016); last = now;
+        let moving = false;
+        const o = st.open, mode = st.mode, calm = still();
+        // where the camera wants to be
+        if (mode === 'store') {
+          if (!st.drag && !calm && st.idle < DRIFT_END && st.hover < 0) { st.idle += dt; if (st.idle > 2.5) st.yawTo += dt * 0.05; } // the slow turn holds while the pointer is on a piece
+          st.yaw += (st.yawTo - st.yaw) * (calm ? 1 : damp(4, dt));
+          tp.copy(centre); tl.set(centre.x + Math.sin(st.yaw) * 4, 1.5 + st.pitch, centre.z - Math.cos(st.yaw) * 4);
+          if (Math.abs(st.yawTo - st.yaw) > 0.0005 || (!calm && !st.drag && st.idle < DRIFT_END)) moving = true;
+        } else if (mode === 'clothing') {
+          st.railX += (st.railTo - st.railX) * (calm ? 1 : damp(st.drag ? 12 : 5, dt));
+          let x = st.railX;
+          if (o >= 0) x = this.pieces[o].base.x + (narrow ? 0 : 0.62);
+          if (narrow && o >= 0) {
+            // the whole garment, hook to hem, between 12% from the top and just above the sheet, however tall the sheet or the section
+            const pc = this.pieces[o], t = Math.tan((camera.fov * Math.PI) / 360), f = clamp((sheet.offsetTop || Hd * 0.68) / Hd, 0.3, 0.9);
+            const top = RAIL.y + 0.08, bot = RAIL.y - pc.h * 1.28 - 0.02;
+            const d = Math.max((top - bot) / (t * (2 * f - 0.3)), (pc.w * 0.72) / (t * camera.aspect)), cy = top - 0.76 * d * t;
+            tp.set(x, cy, RAIL.z + 0.22 + d); tl.set(x, cy, RAIL.z + 0.22);
+          }
+          else { tp.set(x, narrow ? 1.55 : 1.8, RAIL.z + railDist); tl.set(x, narrow ? 1.45 : 1.66, RAIL.z); }
+          if (Math.abs(st.railTo - st.railX) > 0.0005) moving = true;
+        } else {
+          const sp = stops[mode]; tp.copy(sp.pos); tl.copy(sp.look);
+          if (narrow) tp.sub(tl).multiplyScalar(sp.phone || 1.7).add(tl);
+          // a phone swipes along the wall
+          st.pan = (st.pan || 0) + ((st.panTo || 0) - (st.pan || 0)) * (calm ? 1 : damp(st.drag ? 12 : 5, dt));
+          if (o < 0 && st.pan) { v.copy(tl).sub(tp); v.y = 0; v.normalize(); const sx = -v.z, sz = v.x; tp.x += sx * st.pan; tp.z += sz * st.pan; tl.x += sx * st.pan; tl.z += sz * st.pan; }
+          if (Math.abs((st.panTo || 0) - (st.pan || 0)) > 0.001) moving = true; // a phone stands further back to see the whole display
+          if (o >= 0) { const p = this.pieces[o], fwd = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), p.face); tp.copy(p.holder.position).addScaledVector(fwd, p.sit ? (narrow ? 1.35 : 1.3) : (narrow ? 1.0 : 0.9)); tl.copy(p.holder.position); if (!narrow) { const side = V(1, 0, 0).applyAxisAngle(V(0, 1, 0), p.face); tp.addScaledVector(side, p.sit ? 0.36 : 0.28); tl.addScaledVector(side, p.sit ? 0.36 : 0.28); } if (narrow) { tl.y -= p.sit ? 0.22 : 0.18; } }
+        }
+        const k = calm ? 1 : damp(st.drag ? 10 : 3, dt);
+        cam.pos.lerp(tp, k); cam.look.lerp(tl, k);
+        if (cam.pos.distanceTo(tp) + cam.look.distanceTo(tl) > 0.002) moving = true;
+        camera.position.copy(cam.pos); camera.lookAt(cam.look);
+
+        // what is under a resting mouse changes as the camera glides: look again every frame
+        if (st.ptr && !narrow && o < 0 && !st.drag) { const h = pick(st.ptr); const nh = h >= 0 && (mode === 'store' || this.items[h].cat === mode) ? h : -1; if (nh !== st.hover) { st.hover = nh; this.classList.toggle('is-point', nh >= 0); } }
+        // the rail: the piece under the pointer grows and steps forward, its neighbours make room
+        let focus = -1;
+        if (mode === 'clothing') {
+          if (o >= 0) focus = o;
+          else if (narrow || st.touch) { let best = 1e9; for (const i of clothes) { const d = Math.abs(this.pieces[i].base.x - st.railX); if (d < best) { best = d; focus = i; } } }
+          else focus = st.hover;
+        } else if (o >= 0) focus = o;
+        else if (st.hover >= 0) focus = st.hover;
+        if (focus !== st.focus) { if (focus >= 0 && this.pieces[focus].hang) this.pieces[focus].swV += 0.9; st.focus = focus; }
+        for (const p of this.pieces) {
+          const isF = p.i === focus, inCat = mode === p.it.cat;
+          const near = inCat || o >= 0 || mode === 'store'; // in the store view, whatever the pointer is on reacts, on any wall
+          const sTo = isF && near ? (p.hang ? 1.28 : p.sit ? 1.12 : 1.3) : 1;
+          const zTo = isF && near ? (p.hang ? 0.22 : p.sit ? 0.03 : 0.12) : 0;
+          let offTo = 0;
+          if (p.hang && (mode === 'clothing' || mode === 'store') && focus >= 0 && this.pieces[focus].hang && !isF) { const d = this.pieces[focus].base.x - p.base.x; offTo = -Math.sign(d) * (o >= 0 ? 0 : 0.17) / Math.max(1, Math.abs(d) / RAIL.gap); }
+          const opTo = o >= 0 && !isF ? 0.12 : 1;
+          const kk = calm ? 1 : damp(7, dt);
+          p.s += (sTo - p.s) * kk; p.z += (zTo - p.z) * kk; p.off += (offTo - p.off) * kk; p.op += (opTo - p.op) * kk;
+          if (p.hang) { p.swV += (-p.sw * 38 - p.swV * 3) * dt; p.sw += p.swV * dt; if (calm) { p.sw = 0; p.swV = 0; } }
+          const fwd = Math.sin(p.face), fz = Math.cos(p.face);
+          p.holder.position.set(p.base.x + p.off * (p.hang ? 1 : 0) + fwd * p.z, p.base.y, p.base.z + fz * p.z);
+          p.holder.rotation.z = p.hang ? p.sw * 0.08 : 0;
+          p.mesh.scale.set(p.w * p.s, p.h * p.s, 1); if (p.hang) p.mesh.position.y = (-p.h * p.s) / 2; else if (p.sit) p.mesh.position.y = (p.h * p.s - p.h) / 2;
+          if (p.label) { const lTo = o >= 0 ? 0.1 : 1; p.lo += (lTo - p.lo) * kk; p.label.material.opacity = p.lo; if (Math.abs(lTo - p.lo) > 0.005) moving = true; } // the panel names an open piece, so the wall's labels step back
+          p.sh.scale.set(p.s, p.s, 1); p.sh.position.y = p.hang ? (-p.h * p.s) / 2 - 0.03 : p.sit ? -0.06 : -0.02; if (p.sit || p.it.cat === 'caps') p.sh.visible = false; p.sh.position.z = -0.03 - p.z * 0.9;
+          p.mat.opacity = p.op; p.sh.material.opacity = (p.hang ? 0.16 : 0.12) * p.op * (1 - p.z * 0.6);
+          p.mesh.renderOrder = isF ? 100 : 10 + p.i; p.sh.renderOrder = 1;
+          if (Math.abs(sTo - p.s) + Math.abs(zTo - p.z) + Math.abs(offTo - p.off) + Math.abs(opTo - p.op) > 0.002 || Math.abs(p.sw) > 0.001 || Math.abs(p.swV) > 0.01) moving = true;
+        }
+        // its name and price under it
+        const showCap = focus >= 0 && o < 0 && (mode !== 'store' || !narrow);
+        if (showCap) {
+          const p = this.pieces[focus];
+          v.copy(p.holder.position); v.y += p.hang ? -p.h * p.s - 0.06 : -(p.h * p.s) / 2 - 0.05; v.project(camera);
+          caption.style.transform = `translate(${(((v.x + 1) / 2) * Wd).toFixed(1)}px, ${(((1 - v.y) / 2) * Hd).toFixed(1)}px)`;
+          if (caption.dataset.i !== String(focus)) { caption.dataset.i = focus; caption.innerHTML = ''; const b = document.createElement('b'); b.textContent = p.it.title; caption.append(b, document.createTextNode(p.it.product ? '  ·  ' + p.it.product.price : '')); }
+        }
+        caption.classList.toggle('is-on', showCap);
+        if (this.q.level < 1) this.reflect && this.reflect(); else reflUniforms.uAmt.value = 0;
+        // if frames run slow while moving, step the quality down, one notch at a time
+        if (moving && dt > 0) { const qs = this.q; qs.n = (qs.n || 0) + 1; qs.sum = (qs.sum || 0) + dt;
+          if (qs.n >= 45) { if (qs.sum / qs.n > 0.026 && qs.level < 3) { qs.level++; if (qs.level === 2) { renderer.setPixelRatio(1); size(); } if (qs.level === 3) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } } qs.n = 0; qs.sum = 0; } }
+        if (this.manq) { const m = this.manq, a = Math.atan2(camera.position.x - m.holder.position.x, camera.position.z - m.holder.position.z); let d = a - m.face; d = Math.atan2(Math.sin(d), Math.cos(d)); m.holder.rotation.y = m.face + clamp(d, -0.9, 0.9) + m.turn; }
+        renderer.render(scene, camera);
+        this.lazy = mode === 'store' && st.idle > 2.5 && !st.drag && Math.abs(st.yawTo - st.yaw) < 0.03;
+        if ((moving || this.classList.contains('is-drag')) && seen) raf = requestAnimationFrame(frame); else last = 0;
+      };
+      this.kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+      /* pointer: look around the store, run along the rail, point at a piece */
+      const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+      const pick = (e) => {
+        const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(this.pieces.filter((p) => p.op > 0.5).map((p) => p.mesh))[0];
+        return hit ? this.pieces.find((p) => p.mesh === hit.object).i : -1;
+      };
+      st.hover = -1;
+      const down = (e) => {
+        if (e.target !== cv || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        st.touch = e.pointerType !== 'mouse';
+        st.drag = { x: e.clientX, y: e.clientY, moved: 0, pan0: st.panTo || 0, yaw0: st.yawTo, rail0: st.railTo, vel: 0, lx: e.clientX, t: performance.now() };
+        st.idle = 0; this.classList.add('is-drag'); this.kick();
+      };
+      const move = (e) => {
+        const d = st.drag;
+        if (d) {
+          const dx = e.clientX - d.x, now = performance.now();
+          d.moved = Math.max(d.moved, Math.hypot(dx, e.clientY - d.y));
+          d.vel = (e.clientX - d.lx) / Math.max(8, now - d.t); d.lx = e.clientX; d.t = now;
+          if (st.mode === 'store') st.yawTo = d.yaw0 - (dx / Wd) * 2.6;
+          else if (st.mode !== 'clothing' && st.open < 0 && narrow) st.panTo = clamp(d.pan0 - (dx / Wd) * 2.4, -1.25, 1.25);
+          else if (st.mode === 'clothing' && st.open < 0) st.railTo = clamp(d.rail0 - (dx / Wd) * (narrow ? 2.2 : 4.2), -this.railHalf - 0.1, this.railHalf + 0.1);
+          this.kick(); return;
+        }
+        if (e.pointerType !== 'mouse' || st.open >= 0) return;
+        const r = cv.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (st.ptr) { st.ptr = null; st.hover = -1; this.kick(); } return; }
+        st.ptr = { clientX: e.clientX, clientY: e.clientY };
+        // along the rail, the pointer is the camera's place
+        if (st.mode === 'clothing' && !narrow) { const u = clamp((e.clientX - r.left - r.width * 0.1) / (r.width * 0.8), 0, 1); st.railTo = (u * 2 - 1) * this.railHalf; }
+        const h = st.drag ? -1 : pick(e);
+        st.hover = h >= 0 && (st.mode === 'store' || this.items[h].cat === st.mode) ? h : -1;
+        this.classList.toggle('is-point', st.hover >= 0);
+        this.kick();
+      };
+      const up = (e) => {
+        const d = st.drag; st.drag = null; this.classList.remove('is-drag');
+        if (!d) return;
+        if (d.moved < 7) {
+          const i = pick(e);
+          if (i >= 0) { if (st.mode === 'store' || this.items[i].cat === st.mode || st.open >= 0) this.open(i); }
+          else if (st.open >= 0) this.closePanel();
+        } else if (st.open >= 0 && Math.abs(e.clientX - d.x) > 45 && Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y) * 1.3) {
+          this.step(e.clientX < d.x ? 1 : -1); // a sideways swipe over an open piece: the next or the one before
+        } else if (st.mode === 'clothing' && narrow && st.open < 0) {
+          // a swipe carries on, then settles on the nearest piece
+          const to = st.railTo - d.vel * 0.9, n = Math.round((to + this.railHalf) / RAIL.gap);
+          st.railTo = clamp(n * RAIL.gap - this.railHalf, -this.railHalf, this.railHalf);
+        }
+        this.kick();
+      };
+      { // pull the phone sheet down to close it
+        const pn = this.querySelector('[data-panel]'); let y0 = null, dy = 0;
+        pn.addEventListener('pointerdown', (e) => { if (!narrow || e.pointerType === 'mouse' || e.target.closest('button, input, select, a, label')) return; y0 = e.clientY; dy = 0; pn.style.transition = 'none'; try { pn.setPointerCapture(e.pointerId); } catch (_) {} });
+        pn.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); pn.style.transform = `translateY(${dy}px)`; });
+        const end = () => { if (y0 === null) return; y0 = null; pn.style.transition = ''; pn.style.transform = ''; if (dy > 70) this.closePanel(); };
+        pn.addEventListener('pointerup', end); pn.addEventListener('pointercancel', end);
+      }
+      cv.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      const io = new IntersectionObserver((en) => { seen = en[0].isIntersecting; if (seen) this.kick(); }); io.observe(this);
+      this.cleanup = () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); renderer.dispose(); };
+    }
+
+    /* ───── the menu, the panel, the cart ───── */
+    wire() {
+      this.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.go)));
+      this.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => this.open(Number(b.dataset.pick))));
+      this.querySelector('[data-x]').addEventListener('click', () => this.closePanel());
+      this.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => this.step(Number(b.dataset.step))));
+      this.querySelector('[data-p-add]').addEventListener('click', () => this.buy());
+      const qi = this.querySelector('[data-p-qty]');
+      this.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { const v = this.st.open >= 0 && this.variant(this.st.open); if (!v) return; qi.value = this.qtyFor(v, (Number(qi.value) || v.min) + Number(b.dataset.q) * (v.step || 1)); }));
+      qi.addEventListener('change', () => { const v = this.st.open >= 0 && this.variant(this.st.open); if (v) qi.value = this.qtyFor(v, Number(qi.value) || v.min); });
+      this.onKey = (e) => {
+        if (!this.contains(document.activeElement) && document.activeElement !== document.body) return;
+        const zoomed = this.zk >= 0;
+        if (e.key === 'Escape') { if (zoomed) this.zoom(-1); else if (this.st.open >= 0) this.closePanel(); }
+        if (this.st.open >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const d = e.key === 'ArrowRight' ? 1 : -1; if (zoomed) this.zoom(this.zk + d); else this.step(d); }
+      };
+      addEventListener('keydown', this.onKey);
+      this.zk = -1; this.swapped = -1;
+      const zb = this.querySelector('[data-zoom]');
+      zb.addEventListener('click', (e) => { if (e.target === zb || e.target.closest('[data-zx]')) this.zoom(-1); });
+      zb.querySelectorAll('[data-zs]').forEach((b) => b.addEventListener('click', () => this.zoom(this.zk + Number(b.dataset.zs))));
+    }
+    go(mode) {
+      const st = this.st;
+      if (st.open >= 0) this.closePanel(true);
+      st.mode = mode; st.hover = -1; st.idle = 0; st.panTo = 0;
+      if (mode === 'clothing') { st.railTo = st.railX = 0; }
+      this.classList.toggle('is-store', mode === 'store');
+      this.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === mode));
+      this.kick && this.kick();
+    }
+    open(i) {
+      const st = this.st, it = this.items[i];
+      this.restorePic();
+      if (st.mode !== it.cat) this.go(it.cat);
+      if (it.cat === 'clothing') st.railTo = this.pieces[i].base.x;
+      st.open = i;
+      this.classList.add('is-product');
+      this.paint(i);
+      const panel = this.querySelector('[data-panel]'); panel.removeAttribute('inert');
+      this.kick && this.kick();
+    }
+    closePanel(quiet) {
+      const st = this.st;
+      if (st.open < 0) return;
+      if (this.items[st.open].cat === 'clothing') st.railTo = this.pieces[st.open].base.x;
+      this.restorePic(); this.zoom(-1);
+      st.open = -1;
+      this.classList.remove('is-product');
+      this.querySelector('[data-panel]').setAttribute('inert', '');
+      if (!quiet) this.kick && this.kick();
+    }
+    /** the piece in the room shows another picture (a colour's own cut-out) until the panel moves on */
+    setPic(i, url, px) {
+      const pc = this.pieces && this.pieces[i]; if (!pc || !this.loadPic) return;
+      if (!pc.orig) pc.orig = { map: pc.mat.map, w: pc.w };
+      pc.want = url; this.swapped = i;
+      this.loadPic(url, (t) => { if (pc.want !== url) return t.dispose(); if (pc.mat.map !== pc.orig.map) pc.mat.map.dispose(); pc.mat.map = t; pc.w = (px[0] / px[1]) * pc.h; pc.mat.needsUpdate = true; this.kick(); });
+    }
+    restorePic() {
+      const pc = this.swapped >= 0 && this.pieces && this.pieces[this.swapped]; this.swapped = -1;
+      if (!pc || !pc.orig) return;
+      pc.want = null; if (pc.mat.map !== pc.orig.map) { pc.mat.map.dispose(); pc.mat.map = pc.orig.map; pc.w = pc.orig.w; pc.mat.needsUpdate = true; this.kick && this.kick(); }
+    }
+    /** the large view of the product's photos; -1 closes it */
+    zoom(k) {
+      const z = this.querySelector('[data-zoom]'), p = this.st.open >= 0 && this.items[this.st.open].product, imgs = (p && p.images) || [];
+      if (k < 0 || !imgs.length) { if (!z.hidden) { z.hidden = true; this.zk = -1; } return; }
+      this.zk = (k + imgs.length) % imgs.length; const m = imgs[this.zk];
+      const im = z.querySelector('[data-zi]'); im.src = m.src.startsWith('//') ? location.protocol + m.src : m.src; im.alt = m.alt || '';
+      z.querySelector('[data-zc]').textContent = `${this.zk + 1} / ${imgs.length}`;
+      z.querySelectorAll('[data-zs]').forEach((b) => { b.hidden = imgs.length < 2; });
+      z.hidden = false; z.querySelector('[data-zx]').focus({ preventScroll: true });
+    }
+    step(d) {
+      const st = this.st;
+      if (st.open < 0) return;
+      const list = this.lists[this.items[st.open].cat], k = list.indexOf(st.open);
+      this.open(list[(k + d + list.length) % list.length]);
+    }
+    /** the panel for piece i */
+    paint(i) {
+      const it = this.items[i], p = it.product;
+      const $ = (q) => this.querySelector(q);
+      $('[data-p-cat]').textContent = this.catWord[it.cat] || '';
+      { const list = this.lists[it.cat] || [i]; $('[data-p-count]').textContent = `${list.indexOf(i) + 1} / ${list.length}`; $('[data-pager]').hidden = list.length < 2; }
+      $('[data-p-name]').textContent = it.title;
+      $('[data-p-colour]').textContent = it.kind || '';
+      const more = $('[data-p-link]'); more.hidden = !(p && p.url); if (p && p.url) more.href = p.url;
+      const gal = $('[data-p-gal]'); gal.textContent = '';
+      ((p && p.images) || []).forEach((m, k) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'vs-th'; b.dataset.img = m.id; b.setAttribute('role', 'listitem'); b.setAttribute('aria-label', m.alt || it.title);
+        const im = document.createElement('img'); im.src = m.thumb; im.alt = ''; im.loading = 'lazy'; im.width = 48; im.height = 56; b.appendChild(im);
+        b.addEventListener('click', () => this.zoom(k)); gal.appendChild(b);
+      });
+      const add = $('[data-p-add]'), opts = $('[data-p-opts]'), view = $('[data-p-view]');
+      add.classList.remove('is-done'); add.textContent = this.dataset.add; view.classList.remove('is-on');
+      opts.textContent = '';
+      if (!p) { $('[data-p-price]').textContent = ''; add.disabled = true; return; }
+      this.chosen = (p.variants.find((v) => v.id === p.selected) || p.variants[0]).options.slice();
+      const planRow = $('[data-p-plan-row]'), plan = $('[data-p-plan]');
+      plan.textContent = '';
+      if (p.plans && p.plans.length) {
+        if (!p.needsPlan) plan.appendChild(new Option(this.dataset.oneTime || 'One-time purchase', ''));
+        p.plans.forEach((x) => plan.appendChild(new Option(x.name, x.id)));
+        planRow.hidden = false;
+      } else planRow.hidden = true;
+      $('[data-p-qty]').value = '';
+      if (!p.single) p.options.forEach((name, k) => {
+        const box = document.createElement('div'); box.className = 'vs-opt';
+        const top = document.createElement('p'); top.className = 'vs-opt-top'; top.textContent = (/size/i.test(name) ? 'Select ' + name.toLowerCase() : name);
+        const vals = document.createElement('div'); vals.className = 'vs-vals'; vals.setAttribute('role', 'radiogroup'); vals.setAttribute('aria-label', name);
+        // a colour option shows as swatches: Shopify's own swatch (colour or picture), else the value's name if it is a colour CSS knows
+        const sw = (p.swatches && p.swatches[k]) || [], named = (v) => { const c = v.toLowerCase().replace(/[^a-z]/g, ''); return window.CSS && CSS.supports('color', c) ? c : null; };
+        // without Shopify swatches, a colour can still show its own photo (the image its variants point at)
+        const photoOf = (val) => { const v = p.variants.find((x) => x.options[k] === val && x.img != null), m = v && (p.images || []).find((x) => x.id === v.img); return m ? m.thumb : null; };
+        const isColour = sw.some(Boolean) || (/colou?r|shade/i.test(name) && p.values[k].every((v) => named(v) || photoOf(v)));
+        if (isColour) { vals.classList.add('is-sw'); top.dataset.label = top.textContent; top.dataset.k = k; }
+        p.values[k].forEach((val, n) => {
+          const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.dataset.v = val; b.setAttribute('role', 'radio');
+          if (isColour) { const w = sw[n]; const ph = !w && !named(val) && photoOf(val); b.style.setProperty('--sw', w && w.image ? `url("${w.image}")` : (w && w.color) || named(val) || (ph ? `url("${ph}")` : '#ccc')); if (ph) b.classList.add('is-photo'); b.setAttribute('aria-label', val); b.title = val; } else b.textContent = val;
+          b.addEventListener('click', () => { this.chosen[k] = val; this.paintVariant(i); });
+          vals.appendChild(b);
+        });
+        box.append(top, vals); opts.appendChild(box);
+      });
+      this.paintVariant(i);
+    }
+    variant(i) { const p = this.items[i].product; return p && p.variants.find((v) => v.options.every((o, n) => o === this.chosen[n])); }
+    paintVariant(i) {
+      const p = this.items[i].product, v = this.variant(i), $ = (q) => this.querySelector(q);
+      this.querySelectorAll('.vs-vals button').forEach((b) => {
+        const k = Number(b.dataset.k), on = this.chosen[k] === b.dataset.v;
+        b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on);
+        b.classList.toggle('is-out', !p.variants.some((x) => x.available && x.options[k] === b.dataset.v && x.options.every((o, n) => n === k || o === this.chosen[n])));
+      });
+      this.querySelectorAll('.vs-opt-top[data-label]').forEach((t) => { t.textContent = t.dataset.label; const b = document.createElement('b'); b.textContent = this.chosen[Number(t.dataset.k)] || ''; t.appendChild(b); });
+      const img = v ? v.img : null;
+      this.querySelectorAll('.vs-th').forEach((t) => { const on = img != null && Number(t.dataset.img) === img; t.classList.toggle('is-on', on); if (on) t.parentElement.scrollLeft = Math.max(0, t.offsetLeft - t.parentElement.offsetLeft - 8); }); // never scrolls the page
+      if (this.items[i].swap && v && v.cut) this.setPic(i, v.cut, v.cpx); else if (this.items[i].swap && !v) {} else if (this.swapped === i) this.restorePic();
+      $('[data-p-price]').textContent = v ? v.price : p.price;
+      const was = $('[data-p-was]'); was.textContent = v && v.was ? v.was : ''; was.hidden = !(v && v.was);
+      const add = $('[data-p-add]');
+      add.classList.remove('is-done'); $('[data-p-view]').classList.remove('is-on');
+      add.disabled = !v || !v.available;
+      add.textContent = !v ? this.dataset.unavailable : v.available ? this.dataset.add : this.dataset.soldOut;
+      const q = $('[data-p-qty]'), r = v || p.variants[0];
+      q.min = r.min; q.step = r.step; if (r.max) q.max = r.max; else q.removeAttribute('max');
+      q.value = this.qtyFor(r, Number(q.value) || r.min);
+    }
+    /** a quantity the variant's rules allow: at least its minimum, in its steps, not over its maximum */
+    qtyFor(v, n) {
+      const min = v.min || 1, step = v.step || 1;
+      let q = Math.max(min, Math.round((n - min) / step) * step + min);
+      if (v.max) q = Math.min(q, v.max - ((v.max - min) % step));
+      return q;
+    }
+    async buy() {
+      const i = this.st.open, v = this.variant(i), add = this.querySelector('[data-p-add]');
+      const quantity = v ? this.qtyFor(v, Number(this.querySelector('[data-p-qty]').value) || v.min) : 1, planId = this.querySelector('[data-p-plan]').value;
+      const line = { id: v && v.id, quantity }; if (planId) line.selling_plan = Number(planId);
+      if (i < 0 || !v || !v.available || add.classList.contains('is-busy')) return;
+      add.classList.add('is-busy');
+      const root = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
+      const dawn = document.querySelector('cart-drawer') || document.querySelector('cart-notification');
+      const ids = new Set();
+      if (dawn && dawn.getSectionsToRender) dawn.getSectionsToRender().forEach((x) => ids.add(x.section || x.id));
+      document.querySelectorAll('cart-items-component[data-section-id]').forEach((x) => ids.add(x.dataset.sectionId));
+      document.querySelectorAll('[id^="shopify-section-"][id*="cart"]').forEach((x) => ids.add(x.id.replace('shopify-section-', '')));
+      const sections = [...ids].filter(Boolean).slice(0, 5);
+      let settle;
+      const std = new Event('shopify:cart:lines-update', { bubbles: true });
+      std.action = 'add'; std.context = 'product'; std.lines = [{ merchandiseId: String(v.id), quantity }];
+      std.promise = new Promise((r) => { settle = r; });
+      this.dispatchEvent(std);
+      try {
+        const res = await fetch(root + 'cart/add.js', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify({ items: [line], sections: sections.join(','), sections_url: location.pathname }) });
+        const body = await res.json();
+        const cart = await fetch(root + 'cart.js', { headers: { Accept: 'application/json' } }).then((r) => r.json());
+        settle({ cart: { totalQuantity: cart.item_count, lines: [], cost: {} }, detail: { didError: !res.ok, items: cart.items, sections: res.ok ? body.sections : undefined, source: 'virtual-store', sourceId: this.id, itemCount: quantity } });
+        if (!res.ok) { this.toast(body.description || body.message || ''); return; }
+        const where = (this.dataset.countAt ? this.dataset.countAt + ', ' : '') + '[data-cart-count], .cart-count, .cart-count-bubble span[aria-hidden="true"]';
+        try { document.querySelectorAll(where).forEach((el) => { if (!this.contains(el)) { el.textContent = cart.item_count; el.hidden = false; } }); } catch (e) {}
+        ['vs:cart-added', 'cart:refresh', 'cart:updated', 'cart:change'].forEach((t) => document.dispatchEvent(new CustomEvent(t, { bubbles: true, detail: { cart } })));
+        add.classList.add('is-done'); add.textContent = this.dataset.added + ' ✓';
+        this.querySelector('[data-p-view]').classList.add('is-on');
+        await this.fly(i);
+        const mode = this.dataset.afterAdd || 'notice';
+        if (mode === 'page') location.href = this.dataset.cartUrl || '/cart';
+        else if (mode === 'drawer') this.openCart(dawn, body);
+      } catch (e) {
+        settle({ cart: { totalQuantity: 0 }, detail: { didError: true } });
+      } finally { add.classList.remove('is-busy'); }
+    }
+    openCart(dawn, body) {
+      if (dawn && dawn.renderContents && body.sections) { try { dawn.classList.remove('is-empty'); dawn.renderContents({ ...(body.items ? body.items[0] : body), sections: body.sections }); return; } catch (e) {} }
+      const holder = document.querySelector('cart-drawer-component') && document.querySelector('cart-drawer-component').closest('theme-drawer');
+      if (holder && holder.open) { if (!holder.isOpen) holder.open(); return; }
+      const toggle = document.querySelector('[aria-controls="cart-drawer"], [data-cart-drawer-toggle], .js-drawer-open-cart');
+      if (toggle) toggle.click();
+    }
+    cartIcon() {
+      const sel = this.dataset.cartIcon ? [this.dataset.cartIcon] : [];
+      sel.push('cart-icon', '#cart-icon-bubble', '[aria-controls="cart-drawer"]', 'header a[href$="/cart"]', 'a[href$="/cart"]', '.cart-count-bubble');
+      for (const q of sel) { let list = []; try { list = [...document.querySelectorAll(q)]; } catch (e) {}
+        for (const el of list) { if (this.contains(el)) continue; const r = el.getBoundingClientRect(); if (r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) return el; } }
+      return null;
+    }
+    /** a small copy of the piece flies to the cart */
+    fly(i) {
+      if (!this.dataset.fly || still()) return Promise.resolve();
+      const p = this.pieces[i], cam = this.three.camera, cv = this.querySelector('[data-canvas]').getBoundingClientRect();
+      const c = p.holder.position.clone(); if (p.hang) c.y -= (p.h * p.s) / 2; c.project(cam);
+      const sx = cv.left + ((c.x + 1) / 2) * cv.width, sy = cv.top + ((1 - c.y) / 2) * cv.height;
+      const icon = this.cartIcon(), ir = icon ? icon.getBoundingClientRect() : { left: innerWidth - 56, top: 18, width: 36, height: 36 };
+      const tx = ir.left + ir.width / 2, ty = ir.top + ir.height / 2, H = 120, W = (p.w / p.h) * H;
+      const img = new Image(); img.className = 'vs-fly'; img.alt = ''; img.src = p.it.image.startsWith('//') ? location.protocol + p.it.image : p.it.image;
+      img.style.width = W + 'px'; img.style.height = H + 'px'; document.body.appendChild(img);
+      const cx = (sx + tx) / 2, cy = Math.min(sy, ty) - 120, frames = [];
+      for (let k = 0; k <= 24; k++) { const t = k / 24, u = 1 - t; const mx = u * u * sx + 2 * u * t * cx + t * t * tx, my = u * u * sy + 2 * u * t * cy + t * t * ty; frames.push({ transform: `translate(${mx - W / 2}px, ${my - H / 2}px) scale(${1 - 0.85 * t})`, opacity: t > 0.85 ? 1 - ((t - 0.85) / 0.15) * 0.8 : 1, offset: t }); }
+      return img.animate(frames, { duration: 850, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' }).finished.then(() => { img.remove(); if (icon) { icon.classList.remove('vs-landed'); void icon.offsetWidth; icon.classList.add('vs-landed'); } }, () => img.remove());
+    }
+    toast(text) { const box = this.querySelector('[data-toast]'); if (!text) return; box.innerHTML = ''; const p = document.createElement('p'); p.textContent = text; box.appendChild(p); clearTimeout(box._t); box._t = setTimeout(() => { box.innerHTML = ''; }, 4000); }
+  }
+  customElements.define('virtual-store', VirtualStore);
+}
+</script>
+
+{% schema %}
+{
+  "name": "Vitrine",
+  "tag": "section",
+  "class": "section-virtual-store",
+  "settings": [
+    { "type": "text", "id": "brand", "label": "Store name", "default": "Vitrine" },
+    { "type": "text", "id": "tagline", "label": "Line under the name", "default": "Virtual store" },
+    { "type": "text", "id": "slogan", "label": "Words on the front wall", "default": "Made to be worn · since 2026" },
+    { "type": "header", "content": "Mannequin" },
+    { "type": "image_picker", "id": "mannequin", "label": "Dressed mannequin (cut-out)", "info": "A full-length picture of a dressed mannequin on a transparent background (PNG or WebP), about 2:3. It stands in the front-right corner, so include its stand. Leave empty for no mannequin." },
+    { "type": "header", "content": "Wall posters" },
+    { "type": "paragraph", "content": "Portrait pictures work best (about 3:4), for example someone wearing your clothes. A frame with no picture shows an abstract print in the store's colours." },
+    { "type": "image_picker", "id": "poster_1", "label": "Left wall, near the rail" },
+    { "type": "image_picker", "id": "poster_2", "label": "Left wall, near the front" },
+    { "type": "image_picker", "id": "poster_3", "label": "Right wall, beside the shoes" },
+    { "type": "image_picker", "id": "poster_4", "label": "Right wall, near the front" },
+    { "type": "header", "content": "Fill the walls from collections" },
+    { "type": "paragraph", "content": "Pick a collection for a wall and its products fill it, after any products you add as blocks. A product's picture in the room is its cut-out (the metafield below), else its first image: use cut-outs on a transparent background." },
+    { "type": "collection", "id": "clothing_collection", "label": "Clothing rail" },
+    { "type": "range", "id": "clothing_max", "label": "Most on the rail", "min": 4, "max": 30, "step": 1, "default": 18 },
+    { "type": "collection", "id": "caps_collection", "label": "Caps pegboard" },
+    { "type": "range", "id": "caps_max", "label": "Most on the pegboard", "min": 2, "max": 12, "step": 1, "default": 12 },
+    { "type": "collection", "id": "shoes_collection", "label": "Shoe wall" },
+    { "type": "range", "id": "shoes_max", "label": "Most on the shoe wall", "min": 2, "max": 20, "step": 1, "default": 15 },
+    { "type": "collection", "id": "bags_collection", "label": "Bag wall" },
+    { "type": "range", "id": "bags_max", "label": "Most on the bag wall", "min": 2, "max": 12, "step": 1, "default": 9 },
+    { "type": "text", "id": "cutout_metafield", "label": "Cut-out metafield", "default": "custom.cutout", "info": "A product metafield of type file (an image) holding its cut-out. Without one, the product's first image is used." },
+    { "type": "checkbox", "id": "collection_swap", "label": "Collection pieces change with their colour", "default": false, "info": "When a shopper picks a colour, the piece shows that variant's image. Only if your variant images are cut-outs." },
+    { "type": "header", "content": "Room" },
+    { "type": "range", "id": "height", "label": "Height", "min": 60, "max": 100, "step": 5, "unit": "%", "default": 100 },
+    { "type": "header", "content": "Colours" },
+    { "type": "color", "id": "wall", "label": "Walls", "default": "#e8e1d6" },
+    { "type": "color", "id": "feature", "label": "Wall behind the rail", "default": "#26342d" },
+    { "type": "color", "id": "floor", "label": "Floor", "default": "#a89e91" },
+    { "type": "color", "id": "wood", "label": "Wood", "default": "#bc9f7c" },
+    { "type": "color", "id": "metal", "label": "Rail and frames", "default": "#b8955a" },
+    { "type": "color", "id": "glow", "label": "Light colour", "default": "#ffd49a" },
+    { "type": "color", "id": "logo_ink", "label": "Name on the wall", "default": "#efe5cf" },
+    { "type": "color", "id": "ink", "label": "Text", "default": "#111111" },
+    { "type": "color", "id": "ok", "label": "Added to cart", "default": "#2f9e4f" },
+    { "type": "select", "id": "fonts", "label": "Fonts", "default": "store", "options": [{ "value": "store", "label": "Store fonts (Google Fonts)" }, { "value": "theme", "label": "Pick from Shopify's fonts" }] },
+    { "type": "font_picker", "id": "sans_font", "label": "Text font", "default": "dm_sans_n4" },
+    { "type": "font_picker", "id": "logo_font", "label": "Name font", "default": "dm_sans_n5" },
+    { "type": "header", "content": "Cart" },
+    { "type": "select", "id": "after_add", "label": "After adding to the cart", "default": "notice", "options": [{ "value": "notice", "label": "Stay in the store" }, { "value": "drawer", "label": "Open the theme's cart drawer" }, { "value": "page", "label": "Go to the cart page" }] },
+    { "type": "checkbox", "id": "fly", "label": "The piece flies into the cart", "default": true },
+    { "type": "text", "id": "cart_icon_selector", "label": "Cart icon selector" },
+    { "type": "text", "id": "cart_count_selector", "label": "Cart count selector" },
+    { "type": "header", "content": "Words" },
+    { "type": "text", "id": "store_word", "label": "Store", "default": "Store" },
+    { "type": "text", "id": "clothing_word", "label": "Clothing", "default": "Clothing" },
+    { "type": "text", "id": "caps_word", "label": "Caps", "default": "Caps" },
+    { "type": "text", "id": "bags_word", "label": "Bags", "default": "Bags" },
+    { "type": "text", "id": "shoes_word", "label": "Shoes", "default": "Shoes" },
+    { "type": "text", "id": "hint", "label": "Hint", "default": "Drag to look around · pick a section below" },
+    { "type": "text", "id": "add_label", "label": "Add to cart", "default": "Add to Cart" },
+    { "type": "text", "id": "added_label", "label": "Added", "default": "Added to cart" },
+    { "type": "text", "id": "view_cart", "label": "View cart", "default": "View cart" },
+    { "type": "text", "id": "details_label", "label": "Link to the product page", "default": "Full details" },
+    { "type": "text", "id": "photos_label", "label": "Photos (for screen readers)", "default": "Photos" },
+    { "type": "text", "id": "sold_out", "label": "Sold out", "default": "Sold out" },
+    { "type": "text", "id": "qty_label", "label": "Quantity", "default": "Quantity" },
+    { "type": "text", "id": "less_label", "label": "One less", "default": "One less" },
+    { "type": "text", "id": "more_label", "label": "One more", "default": "One more" },
+    { "type": "text", "id": "plan_label", "label": "Purchase options", "default": "Purchase options" },
+    { "type": "text", "id": "one_time", "label": "One-time purchase", "default": "One-time purchase" },
+    { "type": "text", "id": "unavailable", "label": "Unavailable", "default": "Unavailable" },
+    { "type": "text", "id": "loading", "label": "Loading", "default": "Opening the store" },
+    { "type": "text", "id": "menu_label", "label": "Menu (screen readers)", "default": "Store sections" },
+    { "type": "text", "id": "list_label", "label": "Product list (screen readers)", "default": "All products" },
+    { "type": "text", "id": "room_label", "label": "Room (screen readers)", "default": "A virtual store you can look around" },
+    { "type": "text", "id": "prev_label", "label": "Previous", "default": "Previous" },
+    { "type": "text", "id": "next_label", "label": "Next", "default": "Next" },
+    { "type": "text", "id": "close_label", "label": "Close", "default": "Close" },
+    { "type": "text", "id": "untitled", "label": "Untitled", "default": "Untitled" },
+    { "type": "text", "id": "empty_note", "label": "Empty", "default": "Add products with their cut-out pictures to fill the store." }
+  ],
+  "blocks": [
+    {
+      "type": "product",
+      "name": "Product",
+      "settings": [
+        { "type": "select", "id": "category", "label": "Where it goes", "default": "clothing", "options": [{ "value": "clothing", "label": "Clothing rail" }, { "value": "caps", "label": "Caps pegboard" }, { "value": "bags", "label": "Bag wall" }, { "value": "shoes", "label": "Shoe wall" }] },
+        { "type": "product", "id": "product", "label": "Product" },
+        { "type": "image_picker", "id": "image", "label": "Cut-out picture", "info": "Transparent background (PNG or WebP). Clothing on its hanger, hook at the top." },
+        { "type": "text", "id": "title", "label": "Name (optional)" },
+        { "type": "text", "id": "kind", "label": "Colour or line under the price" },
+        { "type": "checkbox", "id": "swap_colour", "label": "Change the piece in the room with the colour", "default": false, "info": "When a shopper picks a colour, the piece shows that variant's own image. Turn on only if your variant images are cut-outs on a transparent background." }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Vitrine (virtual store)", "blocks": [{ "type": "product" }, { "type": "product" }, { "type": "product" }] }]
+}
+{% endschema %}
